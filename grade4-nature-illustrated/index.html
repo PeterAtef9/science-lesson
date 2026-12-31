@@ -131,7 +131,7 @@ const put_org = (p, name, x, y, s = 1, t0 = 0, col) => { const g = G(p, { x, y, 
 /* ================= PART 1 ================= */
 const BEATS = [
   ['intro', 'Nature in our surroundings', (m, D) => {
-    art(scene, 'art/intro.jpg', { t0: .1 });
+    const titleArt = art(scene, 'art/intro.jpg', { t0: .1 });
     const card = softCard(scene, 470, 140, 1090, 470, { t0: .2, op: .99 });
     const g = G(card, { o: 0, y: 20 });
     T(g, 'Grade 4  ·  Term 1  ·  Chapter 1', { x: 526, y: 226, size: 26, fill: COL.dim });
@@ -140,6 +140,9 @@ const BEATS = [
     T(g, 'Part 1  ·  Alive, and where living things live', { x: 526, y: 502, size: 28, fill: MARK, weight: 600 });
     tw(g, { o: 1, y: 0 }, .3, 1, out);
     tw(card, { o: 0 }, D - .8, .7);
+    // the title photo is the only scene art: take it away with the card, so every later beat's
+    // words and quiz cards sit on the plain page the way they do in the code-drawn version.
+    tw(titleArt, { o: 0 }, D - .5, .5);
   }],  ['alive', 'Alive or not', (m) => {
     const p = panel(0);
     art(p, 'art/alive.jpg', { t0: .1 });
