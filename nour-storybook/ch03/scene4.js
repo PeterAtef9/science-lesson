@@ -22,11 +22,13 @@ function scene4(p, D, m) {
     .map(([w, t0], i) => { const g = nourTag(cam.stage, w, { size: 32 }); vis(g.g, false); return { ...g, x: 1020, y: 430 + 96 * i, t0 }; });
   const word = nourTag(cam.stage, 'adaptation', { size: 48, paper: '#fdf0c8' });
   vis(word.g, false);
-  const endCard1 = endCard(p, D - 1.6, translate('theEnd'), { y: 300 });   // above her head, not over her   // endCard returns a function: it has to be posed each frame
+  const endCard1 = endCard(p, D - 1.6, translate('theEnd'), { y: 196 });   // in the sky, clear of her head
+  const endG = p.lastElementChild;   // the card's own group: endCard returns a poser, so the fade is set here
 
   stopClock(D, (q, f) => {
     cam.apply(q, f);
     endCard1(q);
+    endG.setAttribute('opacity', Math.max(0, Math.min(1, (q - (D - 1.6)) / .55)).toFixed(3));   // fade in, not a pop
     const back = q >= 24.1;
     girl.pose({ x: back ? 820 : X, y: hipOn(GY, S), s: S, turn: 1,
       look: back ? .1 : .2 + .3 * span(q, adapt, adapt + 1),

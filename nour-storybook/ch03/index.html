@@ -35,7 +35,8 @@ const BEATS = [
 ].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
 
 nourPreloadSets(['places', 'acacia', 'fennec', 'jerboa', 'night', 'yard']);
-paperWarm(g => { figurePuppet(g, NOUR); });
+paperWarm(g => { figurePuppet(g, NOUR); nourLeaf(g, { L: 120, ink: '#b0762f' }); });
+   // her body and the leaf it began with
 boot();
 </script>
 </body>
