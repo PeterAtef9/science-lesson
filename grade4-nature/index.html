@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nature in Our Surroundings — Science, Grade 4</title>
+<link rel="stylesheet" href="lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, label: '1 · Grade 4, Term 1', title: 'Nature in our surroundings', minutes: 10, language: 'en' };
+
+/* ---------- colors ---------- */
+const INK = '#2b2620', LEAF = '#4c8c3f', LEAF2 = '#7bb35c', WATER = '#3d8fc4', SKY = '#dcecf5',
+  SAND = '#e0b060', SAND2 = '#b8862e', BARK = '#8a5a2b', SUN = '#e8a13a', BIRD = '#6b7d8c',
+  FOX = '#c98a4e', ROCK = '#a9a294', SOIL = '#a07a52', BAD = '#c0392b', MARK = COL.task;
+
+/* ---------- helpers ---------- */
+const tx = (p, s, x, y, t0, o = {}) => { const e = T(p, s, Object.assign({ x, y, size: 30, fill: INK, anchor: 'start', o: 0 }, o)); show(e, t0); return e; };
+const ctr = (p, s, x, y, t0, o = {}) => tx(p, s, x, y, t0, Object.assign({ anchor: 'middle' }, o));
+const box = (p, x, y, w, h, { fill = '#fffdf8', stroke = '#e2d6c0', r = 14, sw = 2 } = {}) => mk('rect', { x, y, width: w, height: h, rx: r, fill, stroke, 'stroke-width': sw }, p);
+const ell = (p, cx, cy, rx, ry, fill, extra = {}) => mk('ellipse', Object.assign({ cx, cy, rx, ry, fill }, extra), p);
+const circ = (p, cx, cy, r, fill, extra = {}) => mk('circle', Object.assign({ cx, cy, r, fill }, extra), p);
+
+/* ---------- the living things, drawn once and reused ---------- */
+const ORG = {
+  sparrow(g, c = BIRD) {
+    ell(g, 0, 0, 26, 17, c); circ(g, 21, -10, 12, c);
+    path(g, 'M33 -12L44 -8L33 -3Z', { fill: SUN });
+    path(g, 'M-22 -4L-44 -14L-40 4Z', { fill: c });
+    ell(g, 2, 2, 14, 8, '#ffffff', { 'fill-opacity': .25 });
+  },
+  ant(g) {
+    circ(g, -13, 0, 7, INK); circ(g, 0, 0, 6, INK); circ(g, 14, 0, 8, INK);
+    [[-8, -6, -16, -16], [-4, -6, -10, -18], [4, -6, 10, -18], [8, -6, 16, -16], [-6, 6, -14, 16], [6, 6, 14, 16]].forEach(([x1, y1, x2, y2]) => path(g, `M${x1} ${y1}L${x2} ${y2}`, { stroke: INK, 'stroke-width': 2.2, 'stroke-linecap': 'round' }));
+    path(g, 'M14 -6L26 -18M14 -4L28 -10', { stroke: INK, 'stroke-width': 2, 'stroke-linecap': 'round' });
+  },
+  grasshopper(g, c = LEAF2) {
+    ell(g, 2, 0, 24, 9, c); circ(g, -22, -2, 7, c);
+    path(g, 'M-16 6L-26 24L-14 18', { fill: 'none', stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round' });
+    path(g, 'M24 2L40 -4', { stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round' });
+    path(g, 'M-26 -8L-34 -16M-26 -8L-34 -6', { stroke: INK, 'stroke-width': 2 });
+  },
+  lizard(g, c = '#7a8a4a') {
+    ell(g, 0, 0, 24, 10, c); circ(g, 22, -2, 8, c);
+    path(g, 'M-22 2C-40 6-52 20-64 14', { fill: 'none', stroke: c, 'stroke-width': 6, 'stroke-linecap': 'round' });
+    [[-12, 8, -20, 20], [10, 8, 18, 20], [-12, -8, -20, -18], [10, -8, 18, -18]].forEach(([x1, y1, x2, y2]) => path(g, `M${x1} ${y1}L${x2} ${y2}`, { stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  },
+  spider(g) {
+    circ(g, 0, 0, 12, '#4a4340'); circ(g, 0, -12, 8, '#4a4340');
+    [-1, -0.5, 0.5, 1].forEach((k, i) => path(g, `M${-8} ${-4 + i * 5}Q${-26} ${-14 + i * 10} ${-30} ${4 + i * 6}`, { fill: 'none', stroke: INK, 'stroke-width': 2.4 }));
+    [-1, -0.5, 0.5, 1].forEach((k, i) => path(g, `M${8} ${-4 + i * 5}Q${26} ${-14 + i * 10} ${30} ${4 + i * 6}`, { fill: 'none', stroke: INK, 'stroke-width': 2.4 }));
+  },
+  eagle(g, c = '#7d6a52') {
+    ell(g, 0, 0, 20, 12, c); circ(g, 18, -8, 9, c);
+    path(g, 'M-10 -2L-46 -26L-30 4L-46 22Z', { fill: c });
+    path(g, 'M10 -2L46 -26L30 4L46 22Z', { fill: c });
+    path(g, 'M27 -10L38 -6L27 -2Z', { fill: SUN });
+  },
+  butterfly(g) {
+    ell(g, -14, -10, 18, 13, '#e08a3c'); ell(g, 14, -10, 18, 13, '#e08a3c');
+    ell(g, -12, 10, 13, 9, '#f0b45a'); ell(g, 12, 10, 13, 9, '#f0b45a');
+    ell(g, 0, 0, 4, 18, INK);
+    path(g, 'M0 -16L-8 -28M0 -16L8 -28', { stroke: INK, 'stroke-width': 2 });
+  },
+  frog(g, c = '#6aa84f') {
+    ell(g, 0, 4, 26, 18, c); circ(g, -12, -12, 8, c); circ(g, 12, -12, 8, c);
+    circ(g, -12, -13, 3, INK); circ(g, 12, -13, 3, INK);
+    path(g, 'M-20 18L-32 26M20 18L32 26', { stroke: c, 'stroke-width': 6, 'stroke-linecap': 'round' });
+  },
+  jerboa(g, c = '#c9a06a') {
+    ell(g, 0, 0, 18, 12, c); circ(g, -16, -8, 9, c);
+    path(g, 'M-22 -14L-26 -34M-12 -14L-8 -34', { stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' });
+    path(g, 'M12 6L22 26M6 8L12 28', { stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round' });
+    path(g, 'M16 0C34 -6 44 -22 56 -34', { fill: 'none', stroke: c, 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+  },
+  fox(g, c = FOX) {
+    ell(g, 0, 4, 26, 16, c); circ(g, -22, -8, 12, c);
+    path(g, 'M-32 -14L-30 -44L-14 -18Z', { fill: c });
+    path(g, 'M-14 -16L-6 -44L2 -16Z', { fill: c });
+    circ(g, -26, -8, 3, INK);
+    path(g, 'M24 6C40 -4 46 -20 58 -26', { fill: 'none', stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round' });
+  },
+  tree(g) {
+    mk('rect', { x: -7, y: -20, width: 14, height: 80, fill: BARK }, g);
+    circ(g, 0, -46, 40, LEAF); circ(g, -30, -30, 26, LEAF2); circ(g, 30, -30, 26, LEAF2);
+  },
+  rock(g, c = ROCK) { path(g, 'M-40 24L-26 -12L2 -22L32 -6L38 24Z', { fill: c, stroke: '#8d867a', 'stroke-width': 2 }); },
+  sun(g, r = 26) { circ(g, 0, 0, r, SUN); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; path(g, `M${Math.cos(a) * (r + 6)} ${Math.sin(a) * (r + 6)}L${Math.cos(a) * (r + 20)} ${Math.sin(a) * (r + 20)}`, { stroke: SUN, 'stroke-width': 4, 'stroke-linecap': 'round' }); } },
+  leaf(g, c = LEAF) { path(g, 'M-30 0C-20 -22 20 -22 30 0C20 22 -20 22 -30 0Z', { fill: c }); path(g, 'M-26 0H26', { stroke: '#2f5f28', 'stroke-width': 2 }); },
+  lotus(g) {
+    ell(g, 0, 14, 34, 10, '#4f8f4a');
+    [-2, -1, 0, 1, 2].forEach(k => path(g, `M0 10C${k * 12} -6 ${k * 8} -26 0 -34C${-k * 8} -26 ${-k * 12} -6 0 10Z`, { fill: '#e8a0c8', stroke: '#c9739f', 'stroke-width': 1.5 }));
+  },
+  papyrus(g) {
+    path(g, 'M0 30V-14', { stroke: '#4f8f4a', 'stroke-width': 4 });
+    path(g, 'M0 -14L-18 -34M0 -14L-6 -40M0 -14L8 -38M0 -14L20 -32', { stroke: '#4f8f4a', 'stroke-width': 3, 'stroke-linecap': 'round' });
+  },
+  acacia(g) {
+    mk('rect', { x: -6, y: -14, width: 12, height: 74, fill: BARK }, g);
+    ell(g, 0, -34, 62, 20, LEAF); ell(g, -34, -22, 26, 13, LEAF2); ell(g, 34, -22, 26, 13, LEAF2);
+  },
+  colocynth(g) {
+    path(g, 'M-30 26C-14 10 6 22 18 8', { fill: 'none', stroke: LEAF2, 'stroke-width': 4 });
+    circ(g, -18, 20, 13, '#c9c04a'); circ(g, 16, 4, 11, '#c9c04a');
+  },
+  seed(g) { ell(g, 0, 0, 9, 13, '#8a5a2b'); },
+  plant(g) { path(g, 'M0 30V-16', { stroke: LEAF, 'stroke-width': 5 }); path(g, 'M0 10C-16 2 -18 -14 0 -6M0 2C16 -6 18 -22 0 -14', { fill: 'none', stroke: LEAF2, 'stroke-width': 5 }); },
+};
+const put_org = (p, name, x, y, s = 1, t0 = 0, col) => { const g = G(p, { x, y, s, o: 0 }); ORG[name](g, col); show(g, t0, .45); return g; };
+
+/* ================= PART 1 ================= */
+const BEATS = [
+  ['intro', 'Nature in our surroundings', (m, D) => {
+    const g = G(scene, { o: 0, y: 20 });
+    T(g, 'Grade 4  ·  Term 1  ·  Chapter 1', { x: 800, y: 292, size: 26, fill: COL.dim, anchor: 'middle' });
+    T(g, 'Nature in Our Surroundings', { x: 800, y: 386, size: 76, weight: 600, anchor: 'middle' });
+    tw(g, { o: 1, y: 0 }, .2, 1, out);
+    const sub = ctr(scene, 'Part 1  ·  Alive, and where living things live', 800, 452, m('sub'), { size: 30, fill: MARK, weight: 600 });
+    const row = G(scene, { o: 0 });
+    put_org(row, 'rock', 560, 640, 1, 0); put_org(row, 'leaf', 720, 640, 1.1, 0);
+    put_org(row, 'sun', 880, 640, 1, 0); put_org(row, 'ant', 1040, 640, 1.3, 0);
+    tw(row, { o: 1 }, m('sub', 1.2), .9);
+    tw(g, { o: 0, y: -20 }, D - .8, .7); hide(row, D - .8, .7); hide(sub, D - .8, .7);
+  }],
+  ['alive', 'Alive or not', (m) => {
+    const p = panel(0);
+    ctr(p, 'Not alive', 520, 200, .3, { size: 30, fill: COL.dim, weight: 600 });
+    put_org(p, 'rock', 300, 300, 1.2, m('rock'));
+    const pud = ell(p, 520, 306, 52, 18, WATER, { 'fill-opacity': .55 }); put(pud, { o: 0 }); show(pud, m('water'), .4);
+    const air = G(p, { o: 0 });
+    [0, 1, 2].forEach(i => path(air, `M${700 + i * 6} ${280 + i * 22}q22 -16 44 0q22 16 44 0`, { fill: 'none', stroke: COL.dim, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    tw(air, { o: 1 }, m('air'), .5);
+    ctr(p, 'Alive', 520, 440, .3, { size: 30, fill: LEAF, weight: 600 });
+    put_org(p, 'sparrow', 300, 560, 1.5, m('sparrow'));
+    put_org(p, 'ant', 520, 560, 2.2, m('ant'));
+    put_org(p, 'plant', 720, 560, 1.6, m('plant'));
+    const three = [['They feed', m('three')], ['They breathe', m('three', .9)], ['They grow', m('three', 1.8)]];
+    three.forEach(([s, t0], i) => {
+      const g = G(p, { o: 0, x: 20 });
+      box(g, 900, 300 + i * 84, 460, 66, {});
+      T(g, s, { x: 930, y: 344 + i * 84, size: 30, weight: 600 });
+      tw(g, { o: 1, x: 0 }, t0, .5, out);
+    });
+    tx(p, 'A rock does none of these.', 900, 590, m('test'), { size: 27, fill: COL.dim });
+    tx(p, 'So a rock is not alive.', 900, 630, m('test', 1.6), { size: 27, fill: COL.dim });
+    tx(p, 'living organisms', 300, 680, m('name'), { size: 28, fill: MARK, weight: 600 });
+    const br = path(p, 'M300 640C420 660 700 660 800 640', { fill: 'none', stroke: MARK, 'stroke-width': 2.5 }, { d: 0 });
+    draw(br, m('name', .2), .7);
+  }],
+  ['q1', 'Quick check', () => { const p = panel(0); put_org(p, 'rock', 300, 300, .8, .2); put_org(p, 'leaf', 470, 300, .9, .3); put_org(p, 'sun', 640, 300, .8, .4); put_org(p, 'sparrow', 830, 300, .9, .5); put_org(p, 'ant', 1000, 300, 1.1, .6); put_org(p, 'plant', 1170, 300, .9, .7); }, { ask: done => quiz(BAND, [{
+    id: 'c-alive', prompt: ['Which one is ', h('b', '', 'not'), ' a living thing?'],
+    build: choice([['Air'], ['A cactus'], ['A sparrow'], ['An ant']], 0,
+      ['Air is all around us, but it does not feed, breathe or grow.'],
+      [null, ['A cactus is slow, but it does grow. Look at its new spines.'],
+       ['A sparrow feeds, breathes and grows. It is alive.'], ['An ant feeds, breathes and grows. It is alive.']]),
+  }], done) }],
+  ['habitat', 'Habitat', (m) => {
+    const p = panel(0);
+    path(p, 'M80 630H1120', { stroke: '#cbbfa8', 'stroke-width': 4 });
+    put_org(p, 'tree', 250, 610, 2.0, .2);
+    [[480, 630], [510, 630], [580, 630]].forEach(([x, y], i) => path(p, `M${x} ${y}C${x - 10} ${y - 30} ${x + 10} ${y - 34} ${x} ${y - 52}`, { fill: 'none', stroke: LEAF, 'stroke-width': 4 }));
+    put_org(p, 'rock', 830, 600, 1.3, .4);
+    put_org(p, 'sparrow', 350, 600, 1.4, m('grass', .4));
+    put_org(p, 'grasshopper', 540, 616, 1.4, m('grass', 1.2));
+    put_org(p, 'ant', 830, 650, 1.4, m('ants', .3));
+    put_org(p, 'ant', 866, 662, 1.2, m('ants', .8));
+    ctr(p, '?', 520, 250, m('why'), { size: 46, fill: MARK, font: MATH, weight: 600 });
+    const needs = [['food', m('needs')], ['water', m('needs', .6)], ['shelter', m('needs', 1.2)]];
+    needs.forEach(([s, t0], i) => {
+      const g = G(p, { o: 0, y: 10 });
+      box(g, 1210, 250 + i * 78, 300, 60, { fill: '#fff6e6', stroke: '#e6cfa6' });
+      T(g, s, { x: 1360, y: 290 + i * 78, size: 30, weight: 600, anchor: 'middle' });
+      tw(g, { o: 1, y: 0 }, t0, .5, out);
+    });
+    tx(p, 'It lives where it finds these.', 1210, 500, m('hab'), { size: 27, fill: COL.dim });
+    const hb = G(p, { o: 0 });
+    box(hb, 1210, 560, 300, 86, { fill: '#fdece0', stroke: MARK, sw: 2.5 });
+    T(hb, 'habitat', { x: 1360, y: 616, size: 40, weight: 700, anchor: 'middle', fill: MARK });
+    tw(hb, { o: 1 }, m('name2'), .6, back);
+    tx(p, 'Wet and cool, or', 1210, 700, m('two'), { size: 26, fill: COL.dim });
+    tx(p, 'full of food.', 1210, 736, m('two', .8), { size: 26, fill: COL.dim });
+    tx(p, 'Not just anywhere.', 1210, 800, m('look'), { size: 28, fill: LEAF, weight: 600 });
+  }],
+  ['environment', 'Environment', (m) => {
+    const p = panel(0);
+    const big = box(p, 110, 210, 1380, 520, { fill: '#fbf3e4', stroke: '#dccdb0', r: 24 });
+    put(big, { o: 0 }); show(big, .2, .6);
+    tx(p, 'environment', 150, 262, m('env'), { size: 34, fill: MARK, weight: 700 });
+    tx(p, 'everything around a living thing', 150, 302, m('env', 1.6), { size: 26, fill: COL.dim });
+    const cards = [['grass', 220], ['a stone', 560], ['a tree trunk', 900]];
+    cards.forEach(([s, x], i) => {
+      const g = G(p, { o: 0, y: 12 });
+      box(g, x, 350, 300, 130, {});
+      T(g, 'habitat', { x: x + 150, y: 396, size: 22, fill: COL.dim, anchor: 'middle' });
+      T(g, s, { x: x + 150, y: 442, size: 28, weight: 600, anchor: 'middle' });
+      tw(g, { o: 1, y: 0 }, m('hab2', .3 + i * .3), .5, out);
+    });
+    tx(p, 'living things', 220, 560, m('biotic'), { size: 28, fill: LEAF, weight: 600 });
+    tx(p, 'plants · animals · insects', 220, 602, m('biotic', .6), { size: 26, fill: COL.dim });
+    tx(p, 'non-living things', 780, 560, m('abiotic'), { size: 28, fill: COL.dim, weight: 600 });
+    tx(p, 'water · soil · air · the sun', 780, 602, m('abiotic', .8), { size: 26, fill: COL.dim });
+    tx(p, 'A schoolyard is one environment. The grass is one habitat, the stone another, the tree another.', 150, 692, m('ex'), { size: 25, fill: INK });
+  }],
+  ['explore', 'How to explore', (m) => {
+    const p = panel(0);
+    const steps = [['1', 'Guess', 'Where might something hide?', m('guess')], ['2', 'Search', 'Go and look, quietly.', m('search')], ['3', 'Record', 'Write the name and the place.', m('record')]];
+    steps.forEach(([n, title, line, t0], i) => {
+      const x = 130 + i * 380, g = G(p, { o: 0, y: 14 });
+      box(g, x, 230, 330, 190, {});
+      circ(g, x + 46, 288, 26, MARK); T(g, n, { x: x + 46, y: 299, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, title, { x: x + 86, y: 298, size: 32, weight: 600 });
+      T(g, line, { x: x + 30, y: 366, size: 25, fill: COL.dim });
+      tw(g, { o: 1, y: 0 }, t0, .6, out);
+    });
+    const rows = [['sparrow', 'in a tree'], ['spider', 'in a gap between rocks'], ['lizard', 'on a hot rock']];
+    rows.forEach(([a, b], i) => {
+      const g = G(p, { o: 0 }), y = 520 + i * 76;
+      mk('rect', { x: 130, y: y - 44, width: 700, height: 62, rx: 10, fill: i % 2 ? '#fffdf8' : '#f7efdf', stroke: '#e2d6c0' }, g);
+      T(g, a, { x: 170, y, size: 28, weight: 600 });
+      T(g, b, { x: 430, y, size: 26, fill: COL.dim });
+      tw(g, { o: 1 }, m('table', .3 + i * .5), .5);
+    });
+    tx(p, 'Do not touch what you find,', 900, 540, m('care'), { size: 26, fill: BAD });
+    tx(p, 'unless your teacher tells you to.', 900, 578, m('care', .6), { size: 26, fill: BAD });
+  }],
+  ['q2', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-habitat', prompt: ['It is noon, and the sand is hot. Where would you look for a lizard?'],
+    build: choice([['Under a stone, in the shade'], ['On the open sand, in the sun'], ['On top of a hot rock']], 0,
+      ['It is cool and damp there, and the sun does not reach it.'],
+      [null, ['The open sand at noon is far too hot. Where did the ants hide?'],
+       ['A rock in the sun is the hottest place of all. Look for shade.']],
+      () => floatText('cool and damp', 800, 300, LEAF)),
+  }], done) }],
+  ['magnifier', 'A magnifying glass', (m) => {
+    const p = panel(0);
+    const lf = put_org(p, 'leaf', 330, 400, 2.0, .3);
+    const lens = G(p, { o: 0 });
+    circ(lens, 0, 0, 92, '#ffffff', { 'fill-opacity': .10, stroke: '#8d867a', 'stroke-width': 7 });
+    path(lens, 'M64 64L112 112', { stroke: '#8a5a2b', 'stroke-width': 14, 'stroke-linecap': 'round' });
+    put(lens, { x: 560, y: 400 }); tw(lens, { o: 1 }, m('glass'), .6);
+    tx(p, 'Hold it close to your eye.', 700, 240, m('use'), { size: 28, fill: MARK, weight: 600 });
+    tx(p, 'The thing can move?', 700, 330, m('move'), { size: 27, fill: COL.dim });
+    tx(p, 'Move the thing, back and front.', 700, 368, m('move', .8), { size: 27, fill: COL.dim });
+    tw(lf, { x: 400 }, m('move', 1.2), .6, io); tw(lf, { x: 300 }, m('move', 2), .6, io);
+    const trunk = mk('rect', { x: 640, y: 430, width: 34, height: 200, rx: 8, fill: BARK }, p);
+    put(trunk, { o: 0 }); show(trunk, m('face'), .5);
+    tx(p, 'It cannot move?', 700, 470, m('face'), { size: 27, fill: COL.dim });
+    tx(p, 'Move your face instead.', 700, 508, m('face', .8), { size: 27, fill: COL.dim });
+    tw(lens, { x: 660, y: 470 }, m('face', 1), 1.1, io);
+    const zoom = G(p, { o: 0 });
+    circ(zoom, 0, 0, 96, '#ffffff', { stroke: '#8d867a', 'stroke-width': 6, 'fill-opacity': .9 });
+    const beetle = G(zoom, { s: 2.4 });
+    ell(beetle, 0, 0, 22, 15, '#4a4340'); circ(beetle, 22, -2, 9, '#4a4340');
+    [[-14, -8, -26, -22], [-4, -10, -10, -26], [8, -10, 14, -26], [-14, 8, -26, 22], [8, 8, 16, 24]].forEach(([x1, y1, x2, y2]) => path(beetle, `M${x1} ${y1}L${x2} ${y2}`, { stroke: '#4a4340', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+    put(zoom, { x: 1180, y: 330 }); tw(zoom, { o: 1 }, m('beetle'), .6);
+    tx(p, 'hairs, joints, veins', 1310, 330, m('beetle', .8), { size: 26, fill: COL.dim });
+    tx(p, 'It makes small things', 1150, 380, m('beetle', 1.6), { size: 26, fill: COL.dim });
+    tx(p, 'look bigger.', 1150, 418, m('beetle', 2), { size: 26, fill: COL.dim });
+    const sn = G(p, { o: 0 });
+    ORG.sun(sn, 30); path(sn, 'M-34 -34L34 34', { stroke: BAD, 'stroke-width': 6, 'stroke-linecap': 'round' });
+    put(sn, { x: 1180, y: 640 }); tw(sn, { o: 1 }, m('care'), .5);
+    tx(p, 'Never look at the sun.', 1260, 640, m('care', .3), { size: 27, fill: BAD, weight: 600 });
+    tx(p, 'It can hurt your eye.', 1260, 682, m('care', 1.4), { size: 26, fill: BAD });
+  }],
+  ['q3', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-glass', prompt: ['Which child is using the magnifying glass the right way?'],
+    build: choice([['Glass close to the eye, and the leaf moving'], ['Glass held far away, arms stretched out'], ['Glass pointed at the sun']], 0,
+      ['Close to the eye, and the small thing moved back and front until it is clear.'],
+      [null, ['Far from the eye shows nothing clearly. Hold it close.'],
+       ['Never. The glass can burn your eye.']]),
+  }], done) }],
+  ['record', 'A record card', (m) => {
+    const p = panel(0);
+    const card = G(p, { o: 0 });
+    box(card, 140, 150, 900, 700, { fill: '#ffffff', stroke: '#d8cbb2', r: 10 });
+    tw(card, { o: 1 }, m('card'), .6);
+    tx(p, 'Dung beetle', 180, 226, m('topic'), { size: 36, weight: 700 });
+    path(p, 'M180 246H1000', { stroke: '#e0d5c0', 'stroke-width': 2 });
+    tx(p, 'Date  ·  Grade  ·  Name', 180, 288, m('topic', 1.2), { size: 24, fill: COL.dim });
+    const sk = G(p, { o: 0 });
+    mk('rect', { x: 180, y: 320, width: 280, height: 240, rx: 8, fill: '#fdfaf3', stroke: '#e0d5c0' }, sk);
+    const b = G(sk, { x: 320, y: 440, s: 2.6 });
+    ell(b, 0, 0, 22, 15, 'none', { stroke: '#8d867a', 'stroke-width': 2.5 });
+    circ(b, 22, -2, 9, 'none', { stroke: '#8d867a', 'stroke-width': 2.5 });
+    path(b, 'M-14 -8L-26 -22M-4 -10L-10 -26M8 -10L14 -26M-14 8L-26 22M8 8L16 24', { stroke: '#8d867a', 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+    tw(sk, { o: 1 }, m('sketch'), .6);
+    tx(p, 'thin lines, no shading', 180, 592, m('sketch', 1.2), { size: 22, fill: COL.dim });
+    const rows = [['Size', 'about 2 cm'], ['Colour', 'black'], ['Shape', 'oval, long back legs'], ['Where', 'on the ground, near the river']];
+    rows.forEach(([a, v], i) => {
+      const g = G(p, { o: 0 }), y = 360 + i * 58;
+      T(g, a, { x: 510, y, size: 26, fill: COL.dim, weight: 600 });
+      T(g, v, { x: 610, y, size: 27 });
+      tw(g, { o: 1 }, m('words', .3 + i * .5), .5);
+    });
+    tx(p, 'What I learned, or a question I still have…', 180, 700, m('questions'), { size: 26, fill: COL.dim });
+    tx(p, 'Anyone can read it,', 1090, 380, m('keep'), { size: 27, fill: LEAF, weight: 600 });
+    tx(p, 'and see it again.', 1090, 420, m('keep', .6), { size: 27, fill: LEAF, weight: 600 });
+    tx(p, 'Even when the', 1090, 500, m('keep', 1.4), { size: 26, fill: COL.dim });
+    tx(p, 'animal is not there.', 1090, 538, m('keep', 1.8), { size: 26, fill: COL.dim });
+  }],
+  ['classify', 'Classification', (m) => {
+    const p = panel(0);
+    ctr(p, 'Living things with similar features go in the same group', 800, 176, .2, { size: 30, weight: 600 });
+    const list = [['sparrow', 170, 1.2], ['eagle', 330, 1.1], ['butterfly', 500, 1.0], ['spider', 660, 1.2], ['lizard', 820, 1.0], ['lotus', 990, 1.0], ['acacia', 1160, 0.85], ['frog', 1330, 1.0]];
+    const names = ['sparrow', 'eagle', 'butterfly', 'spider', 'lizard', 'lotus', 'acacia', 'frog'];
+    list.forEach(([n, x, s], i) => {
+      put_org(p, n, x, 300, s, m('group', .2 + i * .25));
+      ctr(p, names[i], x, 400, m('group', .4 + i * .25), { size: 22, fill: COL.dim });
+    });
+    const ways = [['by color', m('color')], ['by shape', m('shape')], ['by size', m('size')], ['by legs or wings', m('legs')]];
+    ways.forEach(([s, t0], i) => {
+      const g = G(p, { o: 0, y: 8 });
+      box(g, 250 + i * 290, 470, 260, 56, { fill: '#fff6e6', stroke: '#e6cfa6' });
+      T(g, s, { x: 380 + i * 290, y: 508, size: 26, weight: 600, anchor: 'middle' });
+      tw(g, { o: 1, y: 0 }, t0, .5, out);
+    });
+    tx(p, 'classification', 250, 590, m('name3'), { size: 40, fill: MARK, weight: 700 });
+    tx(p, 'look for what is the same, and what is different', 250, 640, m('name3', 1.4), { size: 26, fill: COL.dim });
+    const g1 = G(p, { o: 0 });
+    mk('rect', { x: 100, y: 220, width: 300, height: 220, rx: 16, fill: 'none', stroke: LEAF, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, g1);
+    T(g1, 'wings', { x: 250, y: 210, size: 26, fill: LEAF, anchor: 'middle', weight: 600 });
+    tw(g1, { o: 1 }, m('same', .4), .6);
+    const g2 = G(p, { o: 0 });
+    mk('rect', { x: 590, y: 220, width: 160, height: 220, rx: 16, fill: 'none', stroke: MARK, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, g2);
+    T(g2, '8 legs', { x: 670, y: 210, size: 24, fill: MARK, anchor: 'middle', weight: 600 });
+    mk('rect', { x: 760, y: 220, width: 140, height: 220, rx: 16, fill: 'none', stroke: MARK, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, g2);
+    T(g2, '4 legs', { x: 830, y: 210, size: 24, fill: MARK, anchor: 'middle', weight: 600 });
+    tw(g2, { o: 1 }, m('diff', .6), .6);
+  }],
+  ['q4', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-class', prompt: ['Which ones have wings?'],
+    build: grid([
+      { parts: ['A sparrow'], ans: ['wings'], why: 'A sparrow has wings and feathers.' },
+      { parts: ['An eagle'], ans: ['wings'], why: 'An eagle has big wings.' },
+      { parts: ['A butterfly'], ans: ['wings'], why: 'A butterfly has two pairs of wings.' },
+      { parts: ['A spider'], ans: ['none'], why: 'A spider has eight legs and no wings.' },
+      { parts: ['A lizard'], ans: ['none'], why: 'A lizard has four legs and no wings.' },
+    ], [['wings', 'Has wings', LEAF], ['none', 'No wings', COL.dim]], { multi: false, text: true }),
+  }], done) }],
+  ['part2', 'Part 2', (m, D) => {
+    const p = panel(0);
+    ctr(p, 'Part 2', 800, 300, .2, { size: 44, fill: MARK, weight: 700 });
+    ctr(p, 'Two places in Egypt, and how living things adapt', 800, 386, .5, { size: 42, weight: 600 });
+    ctr(p, 'You know what alive means, where living things live, and how to look closely.', 800, 560, m('recap1'), { size: 27, fill: COL.dim });
+    ctr(p, 'Now: why each living thing looks the way it does.', 800, 610, m('recap2'), { size: 27, fill: COL.dim });
+  }],
+  ['places', 'Two places in Egypt', (m) => {
+    const p = panel(0);
+    // the river bank
+    const L = G(p, { o: 0 });
+    mk('rect', { x: 80, y: 180, width: 700, height: 540, rx: 18, fill: SKY, stroke: '#bcd3e0', 'stroke-width': 2 }, L);
+    mk('rect', { x: 80, y: 470, width: 700, height: 250, rx: 0, fill: WATER, 'fill-opacity': .35 }, L);
+    T(L, 'Bank of the Nile', { x: 430, y: 240, size: 32, weight: 700, anchor: 'middle' });
+    T(L, 'plenty of water  ·  wet soil', { x: 430, y: 282, size: 24, fill: COL.dim, anchor: 'middle' });
+    tw(L, { o: 1 }, m('nile'), .7);
+    put_org(p, 'lotus', 250, 560, 1.3, m('lotus'));
+    put_org(p, 'papyrus', 400, 570, 1.4, m('lotus', .5));
+    put_org(p, 'frog', 580, 590, 1.2, m('frog'));
+    // the desert
+    const R = G(p, { o: 0 });
+    mk('rect', { x: 820, y: 180, width: 700, height: 540, rx: 18, fill: '#f8ebcd', stroke: '#e4cf9f', 'stroke-width': 2 }, R);
+    mk('rect', { x: 820, y: 500, width: 700, height: 220, fill: SAND, 'fill-opacity': .8 }, R);
+    T(R, 'Desert', { x: 1170, y: 240, size: 32, weight: 700, anchor: 'middle' });
+    T(R, 'very little water  ·  dry soil  ·  more sun', { x: 1170, y: 282, size: 24, fill: COL.dim, anchor: 'middle' });
+    tw(R, { o: 1 }, m('desert'), .7);
+    put_org(p, 'sun', 1440, 250, 1.1, m('sun'));
+    put_org(p, 'acacia', 960, 540, 1.2, m('acacia'));
+    put_org(p, 'colocynth', 1140, 560, 1.2, m('acacia', .5));
+    put_org(p, 'jerboa', 1330, 570, 1.3, m('jerboa'));
+    tx(p, 'So the plants are different. The animals are different too.', 800, 756, m('plants'), { size: 27, fill: COL.dim, anchor: 'middle' });
+    put_org(p, 'frog', 1100, 640, 1.1, m('try', 1.8));
+    const x = G(p, { o: 0 });
+    circ(x, 0, 0, 34, BAD, { 'fill-opacity': .15 });
+    path(x, 'M-14 -14L14 14M14 -14L-14 14', { stroke: BAD, 'stroke-width': 7, 'stroke-linecap': 'round' });
+    put(x, { x: 1100, y: 640 }); tw(x, { o: 1 }, m('try', 2.6), .4);
+    tx(p, 'cannot live here', 1150, 640, m('try', 2.8), { size: 26, fill: BAD });
+    tx(p, 'Each living thing is built for its own place.', 800, 798, m('mean'), { size: 27, fill: MARK, weight: 600, anchor: 'middle' });
+  }],
+  ['moreplaces', 'More than one habitat', (m) => {
+    const p = panel(0);
+    ctr(p, 'Some living things live in more than one habitat', 800, 170, .2, { size: 30, weight: 600 });
+    const cards = [[m('lotus2'), 'Lotus', ['wetlands along the Nile', 'swamps of the Delta']], [m('date'), 'Date palm', ['oases', 'places near the Nile']], [m('orange'), 'Orange tree', ['by the river', 'wet soil']]];
+    cards.forEach(([t0, name, tags], i) => {
+      const x = 150 + i * 460, g = G(p, { o: 0, y: 14 });
+      box(g, x, 250, 400, 380, {});
+      T(g, name, { x: x + 200, y: 306, size: 30, weight: 700, anchor: 'middle' });
+      tags.forEach((t, j) => {
+        mk('rect', { x: x + 40, y: 350 + j * 76, width: 320, height: 58, rx: 12, fill: '#eef6e8', stroke: '#c8dfbc' }, g);
+        T(g, t, { x: x + 200, y: 388 + j * 76, size: 24, anchor: 'middle' });
+      });
+      tw(g, { o: 1, y: 0 }, t0, .6, out);
+    });
+    put_org(p, 'lotus', 350, 560, 1.0, m('lotus2', .3));
+    const palm = G(p, { o: 0 });
+    path(palm, 'M0 0V-90', { stroke: BARK, 'stroke-width': 10 });
+    [-60, -30, 0, 30, 60].forEach(a => path(palm, `M0 -90Q${a * .6} ${-118} ${a} ${-96}`, { fill: 'none', stroke: LEAF, 'stroke-width': 8, 'stroke-linecap': 'round' }));
+    put(palm, { x: 810, y: 590, s: .9 }); tw(palm, { o: 1 }, m('date', .3), .6);
+    const or = G(p, { o: 0 });
+    circ(or, 0, 0, 22, '#e08a2c'); path(or, 'M0 -22C-16 -40 -2 -54 6 -40', { fill: 'none', stroke: LEAF, 'stroke-width': 6 });
+    put(or, { x: 1270, y: 548 }); tw(or, { o: 1 }, m('orange', .3), .6);
+    tx(p, 'But a desert plant cannot live by the river, and a river plant cannot live in the desert.', 800, 700, m('rule'), { size: 27, fill: MARK, anchor: 'middle' });
+  }],
+  ['q5', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-place', prompt: ['Which plant belongs on the river bank?'],
+    build: choice([['The lotus'], ['The acacia']], 0,
+      ['The lotus needs plenty of water and wet soil.'],
+      [null, ['The acacia is a desert plant. Its deep roots look for water far down.']]),
+  }], done) }],
+  ['acacia', 'How the acacia survives', (m) => {
+    const p = panel(0);
+    put_org(p, 'acacia', 420, 560, 2.6, .2);
+    const rt = G(p, { o: 0 });
+    path(rt, 'M420 620V840M420 700L340 790M420 730L500 820M420 660L470 720', { fill: 'none', stroke: SAND2, 'stroke-width': 5, 'stroke-dasharray': '12 10' });
+    T(rt, 'water', { x: 420, y: 872, size: 24, fill: WATER, anchor: 'middle', weight: 600 });
+    tw(rt, { o: 1 }, m('roots'), .8);
+    const ring = G(p, { o: 0 });
+    mk('circle', { cx: 470, cy: 430, r: 54, fill: 'none', stroke: MARK, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, ring);
+    tw(ring, { o: 1 }, m('leaves'), .5);
+    tx(p, 'small leaves', 830, 330, m('leaves', .2), { size: 30, fill: MARK, weight: 600 });
+    tx(p, 'so less water is lost', 830, 372, m('leaves', 1), { size: 26, fill: COL.dim });
+    tx(p, 'roots go deep, deep down', 830, 470, m('roots', .2), { size: 30, fill: MARK, weight: 600 });
+    tx(p, 'to water under the ground', 830, 512, m('roots', 1.2), { size: 26, fill: COL.dim });
+    const taste = G(p, { o: 0 });
+    box(taste, 830, 580, 380, 74, { fill: '#fdece0', stroke: MARK });
+    T(taste, 'eaten? the leaves taste bad', { x: 850, y: 626, size: 25, fill: MARK });
+    tw(taste, { o: 1 }, m('taste'), .6);
+    const cac = G(p, { o: 0 });
+    mk('rect', { x: -16, y: -70, width: 32, height: 96, rx: 14, fill: '#4c8c3f' }, cac);
+    path(cac, 'M-16 -40C-40 -44 -44 -20 -30 -16', { fill: 'none', stroke: '#4c8c3f', 'stroke-width': 16, 'stroke-linecap': 'round' });
+    path(cac, 'M16 -50C40 -54 44 -30 30 -26', { fill: 'none', stroke: '#4c8c3f', 'stroke-width': 16, 'stroke-linecap': 'round' });
+    path(cac, 'M-16 26H16M0 26V50M0 26L-34 40M0 26L34 40', { fill: 'none', stroke: SAND2, 'stroke-width': 4 });
+    put(cac, { x: 1400, y: 700 }); tw(cac, { o: 1 }, m('cactus'), .6);
+    tx(p, 'roots spread wide', 1400, 790, m('cactus', .6), { size: 24, fill: COL.dim, anchor: 'middle' });
+    const ad = G(p, { o: 0 });
+    box(ad, 830, 700, 360, 130, { fill: '#fff6e6', stroke: '#e6cfa6', r: 18 });
+    T(ad, 'adaptation', { x: 1010, y: 748, size: 32, fill: MARK, weight: 700, anchor: 'middle' });
+    T(ad, 'a change in the body, or in the', { x: 1010, y: 786, size: 22, fill: COL.dim, anchor: 'middle' });
+    T(ad, 'way it lives, that helps it stay alive', { x: 1010, y: 814, size: 22, fill: COL.dim, anchor: 'middle' });
+    tw(ad, { o: 1 }, m('name4'), .6, back);
+  }],
+  ['q6', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-leaves', prompt: ['Why does the acacia have small leaves?'],
+    build: choice([['Small leaves lose less water'], ['Animals cannot see small leaves'], ['Small leaves grow faster']], 0,
+      ['The sun and the dry air take water from leaves, and small leaves give up less.'],
+      [null, ['Hiding is not the job of the leaves. What does a leaf lose to the hot air?'],
+       ['Fast growth does not help in a place with no water. What is the leaf losing?']]),
+  }], done) }],
+  ['desert', 'Desert animals', (m) => {
+    const p = panel(0);
+    ctr(p, 'Desert animals have their own answers', 800, 168, .2, { size: 30, weight: 600 });
+    put_org(p, 'fox', 340, 480, 1.9, .3);
+    tx(p, 'fennec fox', 340, 570, .5, { size: 24, fill: COL.dim, anchor: 'middle' });
+    const heat = G(p, { o: 0 });
+    [[-26, -18], [-14, -26], [0, -30]].forEach(([dx, dy]) => path(heat, `M${340 + dx} ${430 + dy}L${340 + dx - 6} ${430 + dy - 46}`, { stroke: SUN, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    tw(heat, { o: 1 }, m('fox', 1.2), .8);
+    tx(p, 'big ears let heat out', 470, 320, m('fox', 1.4), { size: 27, fill: MARK, weight: 600 });
+    const sole = G(p, { o: 0 });
+    mk('circle', { cx: 0, cy: 0, r: 62, fill: '#ffffff', stroke: '#8d867a', 'stroke-width': 4 }, sole);
+    [-30, -10, 10, 30].forEach(dx => path(sole, `M${dx} -22q8 22 0 44`, { fill: 'none', stroke: FOX, 'stroke-width': 5 }));
+    put(sole, { x: 340, y: 700 }); tw(sole, { o: 1 }, m('soles'), .6);
+    tx(p, 'thick fur on the soles', 430, 700, m('soles', .4), { size: 27, fill: MARK, weight: 600 });
+    tx(p, 'keeps the feet off the hot sand', 430, 740, m('soles', 1.2), { size: 24, fill: COL.dim });
+    put_org(p, 'jerboa', 950, 480, 1.8, m('jerboa2'));
+    tx(p, 'jerboa', 950, 570, m('jerboa2', .3), { size: 24, fill: COL.dim, anchor: 'middle' });
+    tx(p, 'long back legs', 1060, 430, m('jerboa2', .6), { size: 27, fill: MARK, weight: 600 });
+    tx(p, 'jumps, so less time on hot ground', 1060, 470, m('jerboa2', 1.4), { size: 24, fill: COL.dim });
+    const day = G(p, { o: 0 });
+    ORG.sun(day, 22); put(day, { x: 1290, y: 300 }); tw(day, { o: 1 }, m('day'), .5);
+    const hole = G(p, { o: 0 });
+    ell(hole, 0, 0, 70, 26, '#7a5b38');
+    ell(hole, 0, -6, 46, 14, '#3d2c19');
+    put(hole, { x: 1290, y: 640 }); tw(hole, { o: 1 }, m('day', .8), .6);
+    tx(p, 'hides by day', 1370, 630, m('day', 1.2), { size: 26, fill: COL.dim });
+    const night = G(p, { o: 0 });
+    path(night, 'M0 -26A26 26 0 1 0 0 26A20 20 0 1 1 0 -26Z', { fill: '#6f7fa8' });
+    tw(day, { o: 0 }, m('night'), .4);
+    put(night, { x: 1290, y: 300 }); tw(night, { o: 1 }, m('night'), .5);
+    tx(p, 'out at night,', 1370, 292, m('night', .8), { size: 26, fill: COL.dim });
+    tx(p, 'when it is cool', 1370, 330, m('night', 1.2), { size: 26, fill: COL.dim });
+    tx(p, 'and some take their water from food', 950, 700, m('water2'), { size: 27, fill: MARK, weight: 600 });
+  }],
+  ['q7', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-match', prompt: ['Match each feature to the job it does.'],
+    build: grid([
+      { parts: ['Big ears'], ans: ['heat'], why: 'Big ears let heat out of the body.' },
+      { parts: ['Fur on the soles'], ans: ['feet'], why: 'It keeps the feet off the hot sand.' },
+      { parts: ['Long back legs'], ans: ['jump'], why: 'Jumping means less time on the hot ground.' },
+      { parts: ['Out at night'], ans: ['night'], why: 'The night is cooler than the day.' },
+    ], [['heat', 'Lets heat out'], ['feet', 'Keeps feet off sand'], ['jump', 'Less time on hot ground'], ['night', 'Cooler than the day']], { multi: false, text: true }),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    ctr(p, 'Four things to keep', 800, 180, .2, { size: 34, weight: 600 });
+    [['A living thing feeds, breathes and grows, and lives in the habitat that meets its needs.', 'w1'],
+     ['We look closely with a magnifying glass, and write what we see on a record card.', 'w2'],
+     ['Putting living things with similar features into groups is classification.', 'w3'],
+     ['The shape of a living thing is an answer to the place it lives in: adaptation.', 'w4']].forEach(([s, mark], i) => {
+      const g = G(p, { x: -14, o: 0 }), y = 300 + i * 130;
+      circ(g, 200, y - 10, 26, MARK); T(g, String(i + 1), { x: 200, y: y + 2, size: 28, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, s, { x: 254, y: y + 2, size: 27 });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+  ['final1', 'Chapter practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-living', prompt: ['Living thing, or not a living thing?'],
+    build: grid([
+      { parts: ['A rock'], ans: ['no'], why: 'A rock does not feed, breathe or grow.' },
+      { parts: ['A sparrow'], ans: ['yes'], why: 'It feeds, breathes and grows.' },
+      { parts: ['Water'], ans: ['no'], why: 'Water does not feed, breathe or grow.' },
+      { parts: ['An ant'], ans: ['yes'], why: 'It feeds, breathes and grows.' },
+      { parts: ['The air'], ans: ['no'], why: 'Air does not feed, breathe or grow.' },
+      { parts: ['A plant'], ans: ['yes'], why: 'A plant feeds, breathes and grows.' },
+    ], [['yes', 'Living', LEAF], ['no', 'Not living', COL.dim]], { multi: false, text: true }),
+  }, {
+    id: 'p-place', prompt: ['Where does the lotus grow?'],
+    build: choice([['In wet soil, by the river'], ['In dry desert sand'], ['On a hot rock']], 0,
+      ['The lotus needs plenty of water and wet soil.'],
+      [null, ['Desert soil is dry, and a lotus would dry out.'], ['A rock has no soil and no water.']]),
+  }, {
+    id: 'p-word', prompt: ['A change in a living thing that helps it stay alive in its place is called…'],
+    build: choice([['adaptation'], ['habitat'], ['classification']], 0,
+      ['That is adaptation: a change in the body, or in the way it lives.'],
+      [null, ['A habitat is the place, not the change.'], ['Classification is putting living things into groups.']]),
+  }, {
+    id: 'p-sketch', prompt: ['Which sketch belongs on a record card?'],
+    build: choice([['Thin, clear lines, just as it looks'], ['A shaded drawing that looks dramatic'], ['Parts you could not see, imagined']], 0,
+      ['A record card wants thin, clear lines and no shading, drawn as it really is.'],
+      [null, ['Shading hides the shape you are trying to record.'], ['Never draw what you did not see.']]),
+  }], done, 'Chapter practice') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
