@@ -27,6 +27,8 @@ const NOUR_CARDS = {
 };
 function nourCard(parent, name, { w = 190, h = 145, pad = 10 } = {}) {
   const g = mk('g', {}, parent);
+  // a cut paper's shadow, drawn inside the piece so it bakes with it and is never clipped
+  mk('rect', { x: -w / 2 + 5, y: -h / 2 + 8, width: w, height: h, rx: 3, fill: '#2a1608', 'fill-opacity': .30 }, g);
   mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: '#f0e2bf', filter: 'url(#paper)' }, g);
   const [iw, ih] = NOUR_CARDS[name] || [4, 3], k = Math.min((w - 2 * pad) / iw, (h - 2 * pad) / ih);
   mk('image', { href: `../img/props/cards/${name}.webp`, x: -iw * k / 2, y: -ih * k / 2, width: iw * k, height: ih * k, preserveAspectRatio: 'xMidYMid meet' }, g);
@@ -37,6 +39,7 @@ function nourCard(parent, name, { w = 190, h = 145, pad = 10 } = {}) {
 function nourTag(parent, text, { size = 34, ink = '#3c2a16', paper = '#fdf6e4', pad = 18, o = 1 } = {}) {
   const g = mk('g', {}, parent);
   const w = text.length * size * .53 + pad * 2, h = size * 1.42;
+  mk('rect', { x: -w / 2 + 4, y: -h / 2 + 6, width: w, height: h, rx: 5, fill: '#2a1608', 'fill-opacity': .26 }, g);
   mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 5, fill: paper, filter: 'url(#paper)' }, g);
   const t = T(g, text, { x: 0, y: size * .36, size, fill: ink, anchor: 'middle' });
   bakeAll(g);   // the paper filter runs once here, not on every frame of every tag
