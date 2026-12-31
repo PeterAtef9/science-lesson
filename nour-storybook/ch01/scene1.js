@@ -18,8 +18,8 @@ function scene1(p, D, m) {
 
   const sh = nourShadow(cam.stage);
   const girl = figurePuppet(cam.stage, NOUR);
-  const book = nourBook(cam.stage, { w: 84, h: 56 });      // shut, at her side
-  const pages = nourBook(cam.stage, { w: 158, h: 100 });   // open, in her hands at the mark
+  const book = nourBook(cam.stage, { w: 58, h: 39 });      // shut, at her side
+  const pages = nourBook(cam.stage, { w: 86, h: 54 });   // open, in her hands at the mark
   vis(pages, false);
   const STEP_END = .4 + 8 * .42;
 
@@ -38,8 +38,8 @@ function scene1(p, D, m) {
       nod: closer ? tween(q, open, .7, 0, 9) : 0,
       lean: wide ? 0 : 1.5 * Math.sin(q * .6),
       ua: wide ? 6 + (walking ? 10 * Math.sin(q * 7) : 0)
-        : closer ? tween(q, open, .55, 0, -54) : tween(q, 6.2, .6, 0, -16) + tween(q, 7.6, .6, 0, 16),
-      fa: wide ? -6 : closer ? -68 : -26,
+        : closer ? tween(q, open, .55, 0, -20) : tween(q, 6.2, .6, 0, -16) + tween(q, 7.6, .6, 0, 16),
+      fa: wide ? -6 : closer ? -76 : -26,
       rua: wide ? 6 : closer ? -30 : -6, rfa: -4,
       shut: blinking(q, [2.3, 6.5, 9.2, 13.4, 17.1]), mouth: 'X' }, f);
     // the notebook: shut in her hand in the medium shot, open in both hands from the mark
@@ -50,7 +50,7 @@ function scene1(p, D, m) {
     vis(pages, po > .01);
     if (po > .01) {
       pages.setAttribute('opacity', po.toFixed(3));
-      tf(pages, `translate(${(x - 10 * s).toFixed(1)},${(hipOn(GY, s) - 92 * s).toFixed(1)}) rotate(-6) scale(${(s * (.9 + .1 * po)).toFixed(3)})`);
+      tf(pages, `translate(${(x - 10 * s).toFixed(1)},${(hipOn(GY, s) - 78 * s).toFixed(1)}) rotate(-6) scale(${(s * (.9 + .1 * po)).toFixed(3)})`);
     }
     sh.put(x, GY + 3, s * .95);
   });

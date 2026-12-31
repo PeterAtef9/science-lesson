@@ -27,7 +27,7 @@ const NOUR_CARDS = {
 };
 function nourCard(parent, name, { w = 190, h = 145, pad = 10 } = {}) {
   const g = mk('g', {}, parent);
-  mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: '#fdf8ea', filter: 'url(#paper)' }, g);
+  mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: '#f0e2bf', filter: 'url(#paper)' }, g);
   const [iw, ih] = NOUR_CARDS[name] || [4, 3], k = Math.min((w - 2 * pad) / iw, (h - 2 * pad) / ih);
   mk('image', { href: `../img/props/cards/${name}.webp`, x: -iw * k / 2, y: -ih * k / 2, width: iw * k, height: ih * k, preserveAspectRatio: 'xMidYMid meet' }, g);
   return { g, w, h };

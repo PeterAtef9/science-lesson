@@ -18,7 +18,7 @@ function scene3(p, D, m) {
   const NEEDS = ['food', 'water', 'shelter'].map((w, i) => {
     const t = nourTag(cam.stage, w, { size: 36 });
     vis(t.g, false);
-    return { ...t, x: 880, y: 372 + 104 * i, t0: needs + .15 + .35 * i };
+    return { ...t, x: 990, y: 372 + 104 * i, t0: needs + .15 + .35 * i };
   });
   const hab = nourTag(cam.stage, 'habitat', { size: 46, paper: '#fdf0c8' });
   tf(hab.g, 'translate(900,470)');

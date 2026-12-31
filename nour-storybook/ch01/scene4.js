@@ -15,7 +15,7 @@ function scene4(p, D, m) {
   const girl = figurePuppet(cam.stage, NOUR);
   const all = m('environment.all'), env = m('environment.env'), hab2 = m('environment.hab2');
   // the five things she sees, each tagged where it stands in his picture
-  const THINGS = [['tree', 210, 330], ['stone', 690, 690], ['pool', 1150, 610], ['grass', 430, 760], ['ants', 520, 790]]
+  const THINGS = [['tree', 300, 420], ['stone', 1360, 620], ['pool', 1150, 748], ['grass', 960, 620], ['ants', 452, 762]]
     .map(([w, x, y], i) => { const t = nourTag(cam.stage, w, { size: 34 }); vis(t.g, false); return { ...t, x, y, t0: all + .1 + .55 * i }; });
   const envTag = nourTag(cam.stage, 'environment', { size: 52, paper: '#fdf0c8' });
   vis(envTag.g, false);
@@ -48,6 +48,6 @@ function scene4(p, D, m) {
     }
     const hu = span(q, hab2 + .2, hab2 + .9);
     vis(habTag.g, hu > .01);
-    if (hu > .01) { habTag.g.setAttribute('opacity', hu.toFixed(3)); tf(habTag.g, `translate(700,720) scale(${(.9 + .1 * hu).toFixed(3)})`); }
+    if (hu > .01) { habTag.g.setAttribute('opacity', hu.toFixed(3)); tf(habTag.g, `translate(940,730) scale(${(.9 + .1 * hu).toFixed(3)})`); }
   });
 }
