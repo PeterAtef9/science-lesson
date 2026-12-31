@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nour and the Living World — Part 2</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../img/sets/sets.js"></script>
+<script src="../img/puppets/baked.js" onerror="0"></script>
+<script src="../lib/paper.js"></script>
+<script src="../lib/cast.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="audio/en/mouths.js"></script>
+<script src="audio/en/shots.js"></script>
+<script src="../lib/shared.js"></script>
+<script src="../lib/props.js"></script>
+<script src="scene5.js"></script>
+<script src="scene6.js"></script>
+<script src="scene7.js"></script>
+<script src="scene8.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 2, title: 'One Leaf, Looked At Closely', minutes: 2, language: 'en', film: true, questionKeys: false };
+try { if (localStorage.getItem('captions') === null) setCaptions(true, false); } catch {}
+
+const BEATS = [
+  ['scene5', 'The leaf on the path', (m, D) => scene5(panel(0), D, m), { lead: false, pre: PRE5, video: PRE5 + TIMINGS.scene5.dur }],
+  ['scene6', 'The magnifying glass', (m, D) => scene6(panel(0), D, m), { lead: false, pre: PRE6, video: PRE6 + TIMINGS.scene6.dur }],
+  ['scene7', 'The record card', (m, D) => scene7(panel(0), D, m), { lead: false, pre: PRE7, video: PRE7 + TIMINGS.scene7.dur }],
+  ['scene8', 'The board', (m, D) => scene8(panel(0), D, m), { lead: false, pre: PRE8, video: PRE8 + TIMINGS.scene8.dur }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+paperWarm(g => { figurePuppet(g, NOUR); });
+boot();
+</script>
+</body>
+</html>
