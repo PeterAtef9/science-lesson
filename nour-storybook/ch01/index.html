@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nour and the Living World — Part 1</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../img/sets/sets.js"></script>
+<script src="../img/puppets/baked.js" onerror="0"></script>
+<script src="../lib/paper.js"></script>
+<script src="../lib/cast.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="audio/en/mouths.js"></script>
+<script src="audio/en/shots.js"></script>
+<script src="../lib/shared.js"></script>
+<script src="props.js"></script>
+<script src="scene1.js"></script>
+<script src="scene2.js"></script>
+<script src="scene3.js"></script>
+<script src="scene4.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, title: 'Out in the Schoolyard', minutes: 2, language: 'en', film: true, questionKeys: false };
+try { if (localStorage.getItem('captions') === null) setCaptions(true, false); } catch {}
+
+const BEATS = [
+  ['scene1', 'Monday morning', (m, D) => scene1(panel(0), D, m), { lead: false, pre: PRE1, video: PRE1 + TIMINGS.scene1.dur }],
+  ['scene2', 'Alive, or not alive', (m, D) => scene2(panel(0), D, m), { lead: false, pre: PRE2, video: PRE2 + TIMINGS.scene2.dur }],
+  ['scene3', 'Where they live', (m, D) => scene3(panel(0), D, m), { lead: false, pre: PRE3, video: PRE3 + TIMINGS.scene3.dur }],
+  ['scene4', 'The whole schoolyard', (m, D) => scene4(panel(0), D, m), { lead: false, pre: PRE4, video: PRE4 + TIMINGS.scene4.dur }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+paperWarm(g => { figurePuppet(g, NOUR); });
+boot();
+</script>
+</body>
+</html>
