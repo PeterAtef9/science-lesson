@@ -1,0 +1,10 @@
+/* This book's own settings, imported by engine.css. A light, warm board for a Grade 4 book. */
+:root {
+  --page: #efe6d8; --board: #fdf8ef; --panel: #fffdf8; --edge: #e2d6c0;
+  --chalk: #2b2620; --dim: #6f6455; --faint: #bfb2a0;
+  --task: #b8501a; --quiz: #1f6fc5; --good: #2f7a3f; --bad: #c0392b;
+  --on-fill: #fffdf8;
+  --vignette: rgba(140, 105, 50, .10);
+  --rule: #f0e7d8; --track: #ece2d0; --track-ask: #dbe6f2; --bar-edge: #e6dcc9; --hover: #f5ecdb; --veil: #fdf8ef;
+  color-scheme: light;
+}
