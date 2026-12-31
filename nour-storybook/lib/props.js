@@ -30,6 +30,7 @@ function nourCard(parent, name, { w = 190, h = 145, pad = 10 } = {}) {
   mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: '#f0e2bf', filter: 'url(#paper)' }, g);
   const [iw, ih] = NOUR_CARDS[name] || [4, 3], k = Math.min((w - 2 * pad) / iw, (h - 2 * pad) / ih);
   mk('image', { href: `../img/props/cards/${name}.webp`, x: -iw * k / 2, y: -ih * k / 2, width: iw * k, height: ih * k, preserveAspectRatio: 'xMidYMid meet' }, g);
+  bakeAll(g);   // the paper filter runs once here, not on every frame of every card
   return { g, w, h };
 }
 // A paper tag with a word on it, centred on (0, 0). Width from the letters, so it is right before the font loads.
@@ -38,6 +39,7 @@ function nourTag(parent, text, { size = 34, ink = '#3c2a16', paper = '#fdf6e4', 
   const w = text.length * size * .53 + pad * 2, h = size * 1.42;
   mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 5, fill: paper, filter: 'url(#paper)' }, g);
   const t = T(g, text, { x: 0, y: size * .36, size, fill: ink, anchor: 'middle' });
+  bakeAll(g);   // the paper filter runs once here, not on every frame of every tag
   vis(g, o > .01); if (o > .01) g.setAttribute('opacity', o);
   return { g, w, h, t };
 }
