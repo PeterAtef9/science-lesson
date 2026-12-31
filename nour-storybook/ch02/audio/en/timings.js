@@ -317,7 +317,7 @@ window.TIMINGS = {
   ]
  },
  "classify": {
-  "dur": 34.728,
+  "dur": 36.24,
   "marks": {
    "board": 3.882,
    "mess": 13.093,
@@ -326,8 +326,9 @@ window.TIMINGS = {
    "legs": 21.314,
    "color": 22.727,
    "shape": 23.895,
-   "name3": 26.205,
-   "end": 30.077
+   "fins": 26.205,
+   "name3": 27.713,
+   "end": 31.585
   },
   "cues": [
    [
@@ -392,10 +393,14 @@ window.TIMINGS = {
    ],
    [
     26.205,
+    "And these have fins."
+   ],
+   [
+    27.713,
     "Putting living things into groups like this is called classification."
    ],
    [
-    30.077,
+    31.585,
     "And it all began with one leaf, in one schoolyard, on a Monday morning."
    ]
   ]

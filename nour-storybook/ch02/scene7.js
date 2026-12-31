@@ -25,9 +25,18 @@ function scene7(p, D, m) {
   mk('rect', { x: 300, y: 150, width: 1000, height: 620, rx: 4, fill: '#fdf8ea', filter: 'url(#paper)' }, draw);
   const ink = [];
   const stroke = d => { const e = mk('path', { d, fill: 'none', stroke: '#3b3128', 'stroke-width': 4, 'stroke-linecap': 'round' }, draw); e.setAttribute('stroke-dasharray', 1600); e.setAttribute('stroke-dashoffset', 1600); return e; };
-  ink.push(stroke('M800,230 C930,350 910,570 800,710 C690,570 670,350 800,230 Z'));
-  for (let i = 0; i < 5; i++) { const y = 310 + i * 80, half = 96 - i * 12; ink.push(stroke(`M800,${y} L${800 + half},${y - 40}`)); ink.push(stroke(`M800,${y + 12} L${800 - half},${y - 26}`)); }
-  ink.push(stroke('M800,700 L800,760'));
+  // the outline, then veins that start on the midrib and stop exactly on it: the curve's own points, not guessed
+  const OUT = [[800, 230], [930, 350], [910, 570], [800, 710]];
+  const bez = (a, b, c, d, u) => (1 - u) ** 3 * a + 3 * u * (1 - u) ** 2 * b + 3 * u * u * (1 - u) * c + u ** 3 * d;
+  const at = u => [bez(OUT[0][0], OUT[1][0], OUT[2][0], OUT[3][0], u), bez(OUT[0][1], OUT[1][1], OUT[2][1], OUT[3][1], u)];
+  ink.push(stroke(`M800,230 C930,350 910,570 800,710 C690,570 670,350 800,230 Z`));
+  ink.push(stroke('M800,236 L800,706'));
+  for (const u of [.16, .3, .44, .58, .72, .86]) {
+    const [xr, yr] = at(u), xl = 1600 - xr;
+    ink.push(stroke(`M800,${(yr - 8).toFixed(1)} L${xr.toFixed(1)},${yr.toFixed(1)}`));
+    ink.push(stroke(`M800,${(yr + 10).toFixed(1)} L${xl.toFixed(1)},${(yr + 4).toFixed(1)}`));
+  }
+  ink.push(stroke('M800,706 L800,764'));
   vis(draw, false);
   // what the card holds, as a list down the left of the frame
   const LIST = [['name', card + .1], ['date', date], ['sketch', sketch], ['color', words], ['size', words + .5], ['shape', words + 1], ['place', words + 1.6], ['notes', notes]]

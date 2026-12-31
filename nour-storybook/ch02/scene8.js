@@ -8,7 +8,7 @@ function scene8(p, D, m) {
   const GY = 800, S = .9, X = 1320;
   const board = m('classify.board'), mess = m('classify.mess'), sort = m('classify.sort'),
     wings = m('classify.wings'), legs = m('classify.legs'), green = m('classify.color'), shape = m('classify.shape'),
-    name = m('classify.name3'), end = m('classify.end');
+    name = m('classify.name3'), fins = m('classify.fins'), end = m('classify.end');
   cam.cut(nourView({ x: 800, y: 450, z: 1.0 }, [-100, 1700]), 0).to(nourView({ x: 800, y: 448, z: 1.05 }, [-100, 1700]), 0, 13.0);
   cam.cut(nourView({ x: 760, y: 440, z: 1.10 }, [-100, 1700]), 13.0).to(nourView({ x: 764, y: 438, z: 1.16 }, [-100, 1700]), 13.0, 13.0);
   cam.cut(nourView({ x: 800, y: 450, z: 1.02 }, [-100, 1700]), 26.0).to(nourView({ x: 800, y: 448, z: 1.08 }, [-100, 1700]), 26.0, 30.0);
@@ -23,7 +23,7 @@ function scene8(p, D, m) {
     ['fish', [880, 380], [430, ROWS.fins], 8.3], ['butterfly', [1150, 320], [790, ROWS.wings], 9.5],
     ['palm', [400, 500], [430, ROWS.green], 10.7], ['rose', [760, 540], [610, ROWS.green], 12.1],
   ].map(([n, from, to, t0]) => { const c = nourCard(cam.stage, n, { w: 150, h: 120 }); return { ...c, from, to, t0 }; });
-  const LABELS = [['wings', ROWS.wings, wings], ['legs', ROWS.legs, legs], ['green', ROWS.green, green], ['fins', ROWS.fins, shape]]
+  const LABELS = [['wings', ROWS.wings, wings], ['legs', ROWS.legs, legs], ['green', ROWS.green, green], ['fins', ROWS.fins, fins]]
     .map(([w, y, t0]) => { const g = nourTag(cam.stage, w, { size: 34 }); tf(g.g, `translate(230,${y})`); vis(g.g, false); return { ...g, y, t0 }; });
   const leafTag = nourTag(cam.stage, 'long, thin leaves', { size: 26 });
   vis(leafTag.g, false);
@@ -59,7 +59,7 @@ function scene8(p, D, m) {
     }
     const lu = span(q, shape + .3, shape + 1);
     vis(leafTag.g, lu > .01);
-    if (lu > .01) { leafTag.g.setAttribute('opacity', lu.toFixed(3)); tf(leafTag.g, `translate(560,${(ROWS.green - 96).toFixed(1)}) scale(${(.9 + .1 * lu).toFixed(3)})`); }
+    if (lu > .01) { leafTag.g.setAttribute('opacity', lu.toFixed(3)); tf(leafTag.g, `translate(850,${(ROWS.green - 6).toFixed(1)}) scale(${(.9 + .1 * lu).toFixed(3)})`); }
     const bu = span(q, name, name + .8);
     vis(big.g, bu > .01);
     if (bu > .01) { big.g.setAttribute('opacity', bu.toFixed(3)); tf(big.g, `translate(800,${(110 - 16 * (1 - bu)).toFixed(1)}) scale(${(.9 + .1 * bu).toFixed(3)})`); }
