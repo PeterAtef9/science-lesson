@@ -19,7 +19,7 @@ function scene2(p, D, m) {
     ['stone', 0, 0, m('alive.rock')], ['water', 1, 0, m('alive.water')], ['air', 2, 0, m('alive.air')],
     ['sparrow', 0, 1, m('alive.sparrow')], ['ant', 1, 1, m('alive.ant')], ['plant', 2, 1, m('alive.plant')],
   ].map(([n, cx, ry, t0]) => {
-    const c = nourCard(cam.stage, n, { w: 220, h: 172 });
+    const c = nourCard(cam.stage, n, { w: NOUR_CARD_SIZES.card[0], h: NOUR_CARD_SIZES.card[1] });
     return { ...c, name: n, tx: 800 + 170 * cx, ty: 560 + 180 * ry, t0, live: ry === 1 };
   });
   const tag = nourTag(cam.stage, 'living organisms', { size: 38 });

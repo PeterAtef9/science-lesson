@@ -34,6 +34,20 @@ const BEATS = [
   ['scene4', 'The whole schoolyard', (m, D) => scene4(panel(0), D, m), { lead: false, pre: PRE4, video: PRE4 + TIMINGS.scene4.dur }],
 ].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
 
+nourPreloadSets(['yard', 'habitat', 'whole']);
+// Warm every piece the scenes will ask for, once each, at load. The pictures must be decoded first: a card baked
+// before its drawing has loaded would bake blank and stay blank for the whole film, so a picture that fails to decode
+// is named in the console and stops the warm (the pieces then build at their cut, as before, and nothing goes blank).
+const NOUR_CARD_FILES = Object.keys(NOUR_CARDS).map(n => `../img/props/cards/${n}.webp`);
+Promise.all(NOUR_CARD_FILES.map(src => new Promise(ok => {
+  const im = new Image();
+  im.onload = () => ok(true);
+  im.onerror = () => { console.error(`warm: ${src} did not load, so no card was warmed; cards will build at their cut`); ok(false); };
+  im.src = src;
+}))).then(all => {
+  if (!all.every(Boolean)) return;
+  return paperWarm(g => { for (const s of Object.values(NOUR_CARD_SIZES)) for (const n of Object.keys(NOUR_CARDS)) nourCard(g, n, { w: s[0], h: s[1] }); });
+});
 paperWarm(g => { figurePuppet(g, NOUR); });
 boot();
 </script>

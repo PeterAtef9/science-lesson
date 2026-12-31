@@ -22,7 +22,7 @@ function scene8(p, D, m) {
     ['lizard', [1000, 200], [430, ROWS.legs], 6.2], ['spider', [520, 330], [610, ROWS.legs], 7.2],
     ['fish', [880, 380], [430, ROWS.fins], 8.3], ['butterfly', [1150, 320], [790, ROWS.wings], 9.5],
     ['palm', [400, 500], [430, ROWS.green], 10.7], ['rose', [760, 540], [610, ROWS.green], 12.1],
-  ].map(([n, from, to, t0]) => { const c = nourCard(cam.stage, n, { w: 150, h: 120 }); return { ...c, from, to, t0 }; });
+  ].map(([n, from, to, t0]) => { const c = nourCard(cam.stage, n, { w: NOUR_CARD_SIZES.board[0], h: NOUR_CARD_SIZES.board[1] }); return { ...c, from, to, t0 }; });
   const LABELS = [['wings', ROWS.wings, wings], ['legs', ROWS.legs, legs], ['green', ROWS.green, green], ['fins', ROWS.fins, fins]]
     .map(([w, y, t0]) => { const g = nourTag(cam.stage, w, { size: 34 }); tf(g.g, `translate(230,${y})`); vis(g.g, false); return { ...g, y, t0 }; });
   const leafTag = nourTag(cam.stage, 'long, thin leaves', { size: 26 });

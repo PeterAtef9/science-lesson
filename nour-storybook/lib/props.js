@@ -25,6 +25,8 @@ const NOUR_CARDS = {
   'bird-sparrow': [241, 291], 'bird-eagle': [273, 395], lizard: [317, 252], spider: [205, 162], fish: [264, 257],
   butterfly: [222, 394], palm: [296, 498], rose: [177, 402],
 };
+// The sizes the scenes ask for, named once: the load-time warm bakes exactly these, so a cut finds the bitmap ready.
+const NOUR_CARD_SIZES = { card: [220, 172], board: [150, 120] };
 function nourCard(parent, name, { w = 190, h = 145, pad = 10 } = {}) {
   const g = mk('g', {}, parent);
   // a cut paper's shadow, drawn inside the piece so it bakes with it and is never clipped
@@ -40,9 +42,10 @@ function nourTag(parent, text, { size = 34, ink = '#3c2a16', paper = '#fdf6e4', 
   const g = mk('g', {}, parent);
   const w = text.length * size * .53 + pad * 2, h = size * 1.42;
   mk('rect', { x: -w / 2 + 4, y: -h / 2 + 6, width: w, height: h, rx: 5, fill: '#2a1608', 'fill-opacity': .26 }, g);
-  mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 5, fill: paper, filter: 'url(#paper)' }, g);
+  // no paper filter on a label: at this size the texture never showed, and the filter cost a rasterisation on the frame
+  // its scene began, which is what made the cuts stutter. A crisp edge and a shadow read better at label size anyway.
+  mk('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 5, fill: paper, stroke: '#d8c9a8', 'stroke-width': 1.5 }, g);
   const t = T(g, text, { x: 0, y: size * .36, size, fill: ink, anchor: 'middle' });
-  bakeAll(g);   // the paper filter runs once here, not on every frame of every tag
   vis(g, o > .01); if (o > .01) g.setAttribute('opacity', o);
   return { g, w, h, t };
 }
@@ -92,5 +95,17 @@ const nourShot = (x, GY, s, size, yFeet, xScreen = 800) => {
   const z = size / (400 * s);
   return { x: nourClampX(x - (xScreen - 800) / z, z), y: GY - (yFeet - 450) / z, z };
 };
+// His pictures are big: a set the film has not used yet is fetched and decoded on the frame it is first shown, which is
+// what the cut into that scene waits for. This asks the browser for every layer of the sets a chapter uses at load.
+function nourPreloadSets(names) {
+  for (const s of names) for (const L of (window.SETS?.[s] || [])) {
+    const im = new Image();
+    im.src = `../img/sets/${s}/${L.name}.webp`;
+    if (L.soft !== false) { const sf = new Image(); sf.src = `../img/sets/${s}/${L.name}-soft.webp`; }
+  }
+}
+// His pictures used full frame as inserts (the magnifying glass, the record card) are as heavy as a set: ask for them at
+// load too, or the frame they first appear on waits for the decode.
+function nourPreloadInserts(names) { for (const n of names) { const im = new Image(); im.src = `../img/inserts/${n}.webp`; } }
 // Where a world point lands on screen under view v.
 const onScreen = (v, x, y) => [800 + (x - v.x) * v.z, 450 + (y - v.y) * v.z];
