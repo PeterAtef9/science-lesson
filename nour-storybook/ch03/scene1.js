@@ -8,7 +8,7 @@ function scene1(p, D, m) {
   const bank = m('nile.bank'), lotus = m('nile.lotus'), frog = m('nile.frog');
   // his picture is the river on the left and the desert on the right: the river half fills the frame at this zoom
   cam.cut(nourView({ x: 440, y: 470, z: 1.60 }), 0).to(nourView({ x: 450, y: 468, z: 1.66 }), 0, 8.2);
-  cam.cut(nourView({ x: 384, y: 700, z: 1.80 }), 8.2).to(nourView({ x: 392, y: 706, z: 1.88 }), 8.2, 2.1);   // down to the lotus
+  cam.cut(nourView({ x: 384, y: 610, z: 1.80 }), 8.2).to(nourView({ x: 392, y: 616, z: 1.88 }), 8.2, 2.1);   // down to the lotus
   cam.cut(nourView({ x: 430, y: 560, z: 1.95 }), 10.3).to(nourView({ x: 436, y: 566, z: 2.02 }), 10.3, D);   // the frog
 
 
@@ -32,7 +32,7 @@ function scene1(p, D, m) {
     // the lotus label lives only while the camera is down on the flower; the frog's sits above the frog in both views
     const lo = q < 10.32 ? lu : 0;
     vis(lotusTag.g, lo > .01); vis(frogTag.g, fu > .01);
-    if (lo > .01) { lotusTag.g.setAttribute('opacity', lo.toFixed(3)); tf(lotusTag.g, `translate(173,${(689 + 12 * (1 - lo)).toFixed(1)}) scale(${(.9 + .1 * lo).toFixed(3)})`); }
+    if (lo > .01) { lotusTag.g.setAttribute('opacity', lo.toFixed(3)); tf(lotusTag.g, `translate(150,${(700 + 12 * (1 - lo)).toFixed(1)}) scale(${(.9 + .1 * lo).toFixed(3)})`); }
     if (fu > .01) { frogTag.g.setAttribute('opacity', fu.toFixed(3)); tf(frogTag.g, `translate(643,${(520 + 12 * (1 - fu)).toFixed(1)}) scale(${(.9 + .1 * fu).toFixed(3)})`); }
   });
 }
