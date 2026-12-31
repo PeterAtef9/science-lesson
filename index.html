@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Types of Chemical Reactions — Science, 3rd Prep</title>
+<link rel="stylesheet" href="lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, label: '1 · Unit 1, Lesson 1', title: 'Types of chemical reactions', minutes: 5, language: 'en' };
+
+/* ---------- colours that mean something (same all chapter) ----------
+   blue   a starting substance (reactant)      green  a product
+   yellow energy: heat, flame, light           amber  the word or thing the voice is on */
+const REACT = COL.whole, PROD = COL.irr, HEAT = COL.int, MARK = COL.task;
+
+/* ---------- small helpers ---------- */
+const tx = (p, s, x, y, t0, o = {}) => { const e = T(p, s, Object.assign({ x, y, size: 30, fill: COL.chalk, anchor: 'start', o: 0 }, o)); show(e, t0); return e; };
+const ctr = (p, s, x, y, t0, o = {}) => tx(p, s, x, y, t0, Object.assign({ anchor: 'middle' }, o));
+const box = (p, x, y, w, h, { fill = COL.panel, stroke = COL.edge, r = 16, sw = 2 } = {}) => mk('rect', { x, y, width: w, height: h, rx: r, fill, stroke, 'stroke-width': sw }, p);
+
+/* an equation laid out left to right; parts = [[text, colour], ...] */
+function eqn(p, parts, { x = 0, y = 0, size = 34, t0 = 0, anchor = 'start', o = 1 } = {}) {
+  const g = G(p, { o: 0 });
+  let w = 0;
+  const xs = [];
+  for (const [s, fill] of parts) { const sw = textW(s, size); xs.push([w, sw]); T(g, s, { x: w, y: 0, size, font: MATH, fill: fill || COL.chalk }); w += sw; }
+  const x0 = anchor === 'middle' ? x - w / 2 : x;
+  put(g, { x: x0, y, o });
+  show(g, t0, .45);
+  return { g, w, x0, mid: i => x0 + xs[i][0] + xs[i][1] / 2 };
+}
+
+/* a test tube standing on the bench, drawn from its top edge down */
+function tube(p, x, yTop, w, h, { stroke = COL.dim, sw = 3 } = {}) {
+  const hw = w / 2, r = hw;
+  return path(p, `M${x - hw} ${yTop}V${yTop + h - r}A${r} ${r} 0 0 0 ${x + hw} ${yTop + h - r}V${yTop}`, { fill: 'none', stroke, 'stroke-width': sw, 'stroke-linecap': 'round' });
+}
+function liquid(p, x, yTop, w, h, level, colour, op = .55) {
+  const hw = w / 2, r = hw;
+  return path(p, `M${x - hw} ${level}V${yTop + h - r}A${r} ${r} 0 0 0 ${x + hw} ${yTop + h - r}V${level}Z`, { fill: colour, 'fill-opacity': op, stroke: 'none' });
+}
+/* bubbles rising and looping inside a tube while the beat runs */
+function bubbles(p, x, hw, yTop, yBot, t0, dur, n, colour) {
+  for (let i = 0; i < n; i++) {
+    const b = mk('circle', { cx: 0, cy: 0, r: 3.5 + (i % 3) * 2, fill: colour, 'fill-opacity': .8 }, p);
+    const ph = (i * .37) % 1, sp = 1.5 + (i % 4) * .45, dx = ((i % 5) - 2) * hw * .13;
+    prog(q => {
+      const k = ((q * sp) + ph) % 1;
+      put(b, { x: x + dx, y: yBot - (yBot - yTop) * k, o: k < .9 ? .85 : 0 });
+    }, t0, dur);
+  }
+}
+function flame(p, x, y, s = 1) {
+  const g = G(p, { x, y, s });
+  path(g, 'M0 0C-17 -26-15 -48 0 -78C15 -48 17 -26 0 0Z', { fill: HEAT, 'fill-opacity': .85 });
+  path(g, 'M0 0C-8 -17-7 -31 0 -50C7 -31 8 -17 0 0Z', { fill: '#ffe9b0' });
+  return g;
+}
+function burner(p, x, y) {
+  const g = G(p, { x, y });
+  mk('rect', { x: -13, y: -132, width: 26, height: 132, rx: 6, fill: '#5d7068' }, g);
+  mk('rect', { x: -52, y: 0, width: 104, height: 16, rx: 8, fill: '#3a5047' }, g);
+  mk('path', { d: 'M-52 16H52L34 62H-34Z', fill: '#3a5047' }, g);
+  return g;
+}
+function sparks(p, x, y, t0, dur, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 3) * .4, len = 26 + (i % 4) * 16;
+    const e = path(p, `M0 0L${Math.cos(a) * len} ${Math.sin(a) * len}`, { stroke: '#ffcf7a', 'stroke-width': 3, 'stroke-linecap': 'round' });
+    put(e, { x, y, o: 0 });
+    prog(q => { put(e, { o: q < .75 ? 1 - Math.abs(q * 1.6 - .3) : 0, s: .6 + q * .9 }); }, t0 + i * .05, dur);
+  }
+}
+
+const arrowTo = (p, x1, x2, y, colour = COL.dim, sw = 3, state = {}) => path(p, `M${x1} ${y}H${x2}M${x2 - 16} ${y - 11}L${x2} ${y}L${x2 - 16} ${y + 11}`, { fill: 'none', stroke: colour, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, state);
+const mol = (p, x, y, letter, colour, r = 44) => { const g = G(p, { x, y }); const c = mk('circle', { cx: 0, cy: 0, r, fill: colour, 'fill-opacity': .85 }, g); T(g, letter, { x: 0, y: 12, size: 38, font: MATH, fill: COL.board, anchor: 'middle', weight: 600 }); return { g, c }; };
+
+/* ---------- beats ---------- */
+const BEATS = [
+  ['intro', 'Types of chemical reactions', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    T(g, 'Unit 1  ·  Lesson 1', { x: 800, y: 292, size: 27, fill: COL.dim, anchor: 'middle' });
+    T(g, 'Types of Chemical Reactions', { x: 800, y: 396, size: 82, weight: 600, anchor: 'middle' });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const sub = ctr(scene, 'Two substances in, one out.  One substance in, two out.', 800, 462, m('sub'), { size: 31, fill: COL.dim });
+    const gl = G(scene);
+    const dot2 = (x, y, col) => mk('circle', { cx: x, cy: y, r: 17, fill: col, 'fill-opacity': .8 }, gl);
+    const sym = (x, y, ch) => T(gl, ch, { x, y, size: 32, fill: COL.dim, anchor: 'middle', font: MATH });
+    dot2(420, 640, REACT); sym(458, 652, '+'); dot2(496, 640, REACT);
+    sym(560, 652, '→');
+    dot2(624, 640, PROD); dot2(658, 640, PROD);
+    dot2(900, 640, PROD); dot2(934, 640, PROD);
+    sym(998, 652, '→');
+    dot2(1062, 640, PROD); sym(1100, 652, '+'); dot2(1138, 640, PROD);
+    tw(gl, { o: 1 }, m('sub', 1.4), .9);
+    tw(g, { o: 0, y: -24 }, D - .9, .8); hide(sub, D - .9, .8); hide(gl, D - .9, .8);
+  }],
+  ['fizz', 'Two experiments', (m, D) => {
+    const p = panel(0);
+    path(p, 'M200 646H920', { stroke: COL.faint, 'stroke-width': 3 });
+    tube(p, 430, 250, 120, 350); tube(p, 700, 250, 120, 350);
+    path(p, 'M406 566L454 566L446 592L414 592Z', { fill: '#8d9a94', stroke: COL.faint, 'stroke-width': 2 });   // marble chip
+    mk('rect', { x: 682, y: 572, width: 36, height: 22, rx: 6, fill: '#9fada7' }, p);                             // zinc granule
+    ctr(p, 'marble', 430, 700, .4, { size: 27, fill: COL.dim });
+    ctr(p, 'zinc', 700, 700, .6, { size: 27, fill: COL.dim });
+    const acid = ctr(p, 'dilute hydrochloric acid', 565, 178, m('a'), { size: 26, fill: COL.dim });
+    const drop = (x, t0) => { const d = mk('ellipse', { cx: 0, cy: 0, rx: 5, ry: 8, fill: REACT }, p); put(d, { x, y: 200, o: 0 }); prog(q => put(d, { y: 200 + q * 90, o: q < .85 ? 1 : 0 }), t0, .7); };
+    drop(430, m('a')); drop(700, m('b'));
+    const l1 = liquid(p, 430, 250, 120, 350, 380, REACT), l2 = liquid(p, 700, 250, 120, 350, 380, REACT);
+    put(l1, { o: 0 }); put(l2, { o: 0 });
+    tw(l1, { o: 1 }, m('a', .55), .5); tw(l2, { o: 1 }, m('b', .55), .5);
+    bubbles(p, 430, 60, 400, 566, m('a', .9), D - m('a', .9) - .6, 9, '#cfe8f5');
+    bubbles(p, 700, 60, 400, 566, m('b', .9), D - m('b', .9) - .6, 9, '#cfe8f5');
+    ctr(p, '?', 430, 232, m('q'), { size: 40, fill: MARK, weight: 600, font: MATH });
+    ctr(p, '?', 700, 232, m('q', .2), { size: 40, fill: MARK, weight: 600, font: MATH });
+    tx(p, 'Both fizz. Gas streams off both.', 960, 300, m('both'), { size: 30, fill: MARK, weight: 600 });
+    tx(p, 'So is it the same reaction?', 960, 380, m('q'), { size: 34, fill: COL.chalk });
+    tx(p, 'Bubbles prove a gas was made.', 960, 452, m('q', 1.1), { size: 27, fill: COL.dim });
+    tx(p, 'They do not say which reaction.', 960, 492, m('q', 2.1), { size: 27, fill: COL.dim });
+    tx(p, 'Ask instead: what did the substances become?', 960, 570, m('q', 4.4), { size: 27, fill: PROD });
+  }],
+  ['signs', 'Signs of a reaction', (m) => {
+    const p = panel(0);
+    ctr(p, 'Five signs that a chemical reaction has happened', 800, 186, .2, { size: 34, weight: 600 });
+    const cells = [];
+    const cell = (i, draw) => { const g = G(p, { o: 0, y: 12 }); draw(g); cells.push(g); return g; };
+    // 1 colour change
+    cell(0, g => {
+      mk('rect', { x: 122, y: 300, width: 66, height: 66, rx: 10, fill: '#b9c6c0' }, g);
+      arrowTo(g, 198, 250, 336, COL.dim, 2.5);
+      mk('rect', { x: 260, y: 300, width: 66, height: 66, rx: 10, fill: PROD }, g);
+    });
+    // 2 a smell
+    cell(1, g => {
+      path(g, 'M478 330V362L444 424H556L522 362V330', { fill: 'none', stroke: COL.dim, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+      path(g, 'M486 340H514', { stroke: COL.dim, 'stroke-width': 3 });
+      [0, 1, 2].forEach(i => path(g, `M${486 + i * 14} 306c-8 -10 8 -18 0 -28`, { fill: 'none', stroke: MARK, 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+    });
+    // 3 a gas
+    cell(2, g => {
+      tube(g, 780, 306, 74, 128, { stroke: COL.dim });
+      liquid(g, 780, 306, 74, 128, 350, REACT, .45);
+      [[770, 396], [792, 380], [782, 366], [794, 350], [772, 344]].forEach(([x, y]) => mk('circle', { cx: x, cy: y, r: 5, fill: '#cfe8f5', 'fill-opacity': .85 }, g));
+    });
+    // 4 a solid settles out
+    cell(3, g => {
+      mk('rect', { x: 1024, y: 300, width: 88, height: 124, rx: 8, fill: 'none', stroke: COL.dim, 'stroke-width': 3 }, g);
+      mk('rect', { x: 1027, y: 330, width: 82, height: 91, fill: REACT, 'fill-opacity': .22 }, g);
+      [[1048, 400], [1064, 410], [1084, 402], [1056, 416], [1076, 418]].forEach(([x, y]) => mk('circle', { cx: x, cy: y, r: 5, fill: PROD, 'fill-opacity': .9 }, g));
+    });
+    // 5 light and heat
+    cell(4, g => {
+      flame(g, 1340, 428, 1.05);
+      [[0, -120], [0, -136], [-52, -104], [52, -104]].forEach(([dx, dy]) => path(g, `M${1340 + dx} ${428 + dy}v-18`, { stroke: HEAT, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    });
+    const labels = [['Colour', 'changes'], ['A smell', ''], ['A gas', 'bubbles off'], ['A solid', 'settles out'], ['Light or heat', '']];
+    const cx = [220, 500, 780, 1060, 1340];
+    const marks = ['one', 'two', 'three', 'four', 'five'];
+    cells.forEach((g, i) => {
+      tw(g, { o: 1, y: 0 }, m(marks[i]), .6);
+      ctr(p, labels[i][0], cx[i], 560, m(marks[i], .2), { size: 27, fill: COL.chalk });
+      if (labels[i][1]) ctr(p, labels[i][1], cx[i], 596, m(marks[i], .35), { size: 27, fill: COL.chalk });
+    });
+  }],
+  ['types', 'Four types of reaction', (m) => {
+    const p = panel(0);
+    ctr(p, 'Chemists sort reactions by how the atoms regroup', 800, 186, .2, { size: 32, weight: 600 });
+    const cards = [
+      ['Direct combination', 'A + B → AB', REACT],
+      ['Decomposition', 'AB → A + B', PROD],
+      ['Single replacement', 'AB + C → AC + B', COL.dim],
+      ['Double replacement', 'AB + CD → AD + CB', COL.dim],
+    ];
+    S.cards = cards.map(([title, formula, col], i) => {
+      const x = 130 + i * 350, g = G(p, { o: 0, y: 16 });
+      box(g, x, 260, 310, 300, {});
+      T(g, title, { x: x + 155, y: 316, size: 27, weight: 600, anchor: 'middle', fill: col });
+      T(g, formula, { x: x + 155, y: 396, size: 28, font: MATH, anchor: 'middle', fill: COL.chalk });
+      const ring = mk('rect', { x: x - 4, y: 256, width: 318, height: 308, rx: 20, fill: 'none', stroke: MARK, 'stroke-width': 3 }, g);
+      put(ring, { o: 0 });
+      return { g, ring };
+    });
+    S.cards.forEach((c, i) => tw(c.g, { o: 1, y: 0 }, m('four', .35 + i * .45), .6, out));
+    tw(S.cards[2].g, { o: .32 }, m('today'), .6); tw(S.cards[3].g, { o: .32 }, m('today'), .6);
+    tw(S.cards[0].ring, { o: 1 }, m('today', .3), .5); tw(S.cards[1].ring, { o: 1 }, m('today', .7), .5);
+  }],
+  ['direct', 'Direct combination', (m) => {
+    const p = panel(0);
+    ctr(p, 'Direct combination', 800, 176, .2, { size: 34, weight: 600 });
+    const a = mol(p, 300, 470, 'A', REACT), b = mol(p, 432, 470, 'B', REACT);
+    const plus = T(p, '+', { x: 366, y: 482, size: 40, font: MATH, fill: COL.dim, anchor: 'middle', o: 0 });
+    show(plus, m('ab'), .4);
+    put(a.g, { o: 0 }); put(b.g, { o: 0 });
+    show(a.g, m('ab'), .5); show(b.g, m('ab', .2), .5);
+    const arr = arrowTo(p, 520, 700, 470, COL.dim, 3.5, { d: 0 });
+    draw(arr, m('ab', .6), .8);
+    ctr(p, 'reactants', 366, 570, m('ab', 1.2), { size: 24, fill: COL.dim });
+    const bond = path(p, 'M858 470H898', { stroke: PROD, 'stroke-width': 6 }, { d: 0 });
+    const pa = mol(p, 820, 470, 'A', PROD), pb = mol(p, 936, 470, 'B', PROD);
+    put(pa.g, { o: 0 }); put(pb.g, { o: 0 });
+    const t1 = m('ab', 2.6);
+    show(pa.g, t1, .5, back); show(pb.g, t1 + .1, .5, back);
+    draw(bond, t1 + .5, .5);
+    tw(a.g, { o: .45 }, t1, .8); tw(b.g, { o: .45 }, t1, .8);
+    ctr(p, 'one new compound', 878, 570, t1 + .8, { size: 24, fill: PROD });
+    tx(p, 'A plus B gives AB', 1090, 400, m('ab', 3.2), { size: 30, fill: MARK, weight: 600 });
+    tx(p, 'Two substances', 1090, 470, m('ab', 4.2), { size: 27, fill: COL.dim });
+    tx(p, 'become one compound.', 1090, 506, m('ab', 4.6), { size: 27, fill: COL.dim });
+    tx(p, 'A compound of both,', 1090, 596, m('why', 2.2), { size: 27, fill: PROD });
+    tx(p, 'unlike either alone.', 1090, 632, m('why', 2.8), { size: 27, fill: PROD });
+  }],
+  ['oxygen', 'Metals with oxygen', (m, D) => {
+    const p = panel(0);
+    ctr(p, 'Three metals, one flame', 800, 172, .2, { size: 34, weight: 600 });
+    burner(p, 300, 720); flame(p, 300, 588, 1.7);
+    // magnesium
+    const mg = mk('rect', { x: 289, y: 408, width: 22, height: 120, rx: 6, fill: '#d9dedb' }, p);
+    put(mg, { o: 0 }); show(mg, m('mg'), .5);
+    const glow = mk('circle', { cx: 300, cy: 470, r: 124, fill: '#ffffff', 'fill-opacity': .24 }, p);
+    put(glow, { o: 0 }); show(glow, m('mg2'), .4); pulse(glow, m('mg2', .2), 2.4);
+    for (let i = 0; i < 7; i++) {
+      const d = mk('circle', { cx: 0, cy: 0, r: 4, fill: '#f4f1e6', 'fill-opacity': .9 }, p);
+      put(d, { x: 280 + i * 7, y: 560, o: 0 });
+      prog(q => put(d, { y: 560 + q * 60, o: q < .8 ? .9 : 0 }), m('mg2', 1.2 + i * .1), 1.4);
+    }
+    hide(mg, m('fe') - .5, .5); hide(glow, m('fe') - .5, .5);
+    // steel wool
+    const fe = G(p, { o: 0 });
+    [[0, 0, 46], [14, -10, 34], [-16, 12, 30]].forEach(([dx, dy, r]) => path(fe, `M${300 + dx - r} ${470 + dy}a${r} ${r} 0 1 1 ${r * 2} 0a${r} ${r} 0 1 1 ${-r * 2} 0`, { fill: 'none', stroke: '#9fada7', 'stroke-width': 3 }));
+    show(fe, m('fe'), .5);
+    sparks(p, 300, 470, m('fe', 1.3), 1.5, 16);
+    hide(fe, m('cu') - .5, .5);
+    // copper wire
+    const cu = path(p, 'M300 408V528', { stroke: '#c98a4b', 'stroke-width': 11, 'stroke-linecap': 'round' }, { o: 0 });
+    show(cu, m('cu'), .5);
+    const cuO = path(p, 'M300 466V528', { stroke: '#242a27', 'stroke-width': 12, 'stroke-linecap': 'round' }, { d: 0, o: 1 });
+    draw(cuO, m('cu2'), 1.1);
+    // observations, right
+    const obs = [
+      ['Magnesium', 'burns with a brilliant white light', 'mg2', 300],
+      ['Iron  (steel wool)', 'burns with bright orange sparks', 'fe', 396],
+      ['Copper', 'does not burn; a black layer forms', 'cu', 492],
+    ];
+    obs.forEach(([name, what, mark, y]) => {
+      tx(p, name, 880, y, m(mark, .9), { size: 30, fill: MARK, weight: 600 });
+      tx(p, what, 880, y + 36, m(mark, 1.3), { size: 26, fill: COL.dim });
+    });
+    // the equations
+    const eqs = [
+      [[['2Mg', REACT], [' + ', COL.dim], ['O₂', REACT], ['  →  ', COL.dim], ['2MgO', PROD]]],
+      [[['3Fe', REACT], [' + ', COL.dim], ['2O₂', REACT], ['  →  ', COL.dim], ['Fe₃O₄', PROD]]],
+      [[['2Cu', REACT], [' + ', COL.dim], ['O₂', REACT], ['  →  ', COL.dim], ['2CuO', PROD]]],
+    ];
+    eqs.forEach(([parts], i) => eqn(p, parts, { x: 880, y: 636 + i * 46, size: 33, t0: m('eq', .3 + i * .9) }));
+    ctr(p, 'metal  +  oxygen   →   metal oxide', 800, 796, m('eq', 3.4), { size: 30, fill: MARK, weight: 600 });
+  }],
+  ['q1', 'Quick check', () => { const p = panel(0); eqn(p, [['A + B → AB', COL.dim]], { x: 520, y: 300, size: 32, t0: .2, anchor: 'middle' }); eqn(p, [['AB → A + B', COL.dim]], { x: 1080, y: 300, size: 32, t0: .4, anchor: 'middle' }); }, { ask: done => quiz(BAND, [{
+    id: 'c-direct', prompt: ['Which of these is a direct combination reaction?'],
+    build: choice([['2NO + O₂ → 2NO₂'], ['2HgO → 2Hg + O₂'], ['CaCO₃ → CaO + CO₂']], 0,
+      ['Two substances, nitric oxide and oxygen, join into one new compound, nitrogen dioxide.'],
+      [null, ['One compound splits into two. That is decomposition, the reverse of direct combination.'],
+       ['One compound splits into two. That is decomposition, the reverse of direct combination.']]),
+  }], done) }],
+  ['reactivity', 'The reactivity series', (m) => {
+    const p = panel(0);
+    ctr(p, 'The reactivity series', 800, 172, .2, { size: 34, weight: 600 });
+    tx(p, 'It predicts whether a metal will react, before you touch a test tube.', 800, 228, m('use'), { size: 27, fill: PROD, anchor: 'middle' });
+    path(p, 'M300 640H1320', { stroke: COL.faint, 'stroke-width': 3 });
+    const bars = [
+      ['magnesium', 420, 300, '#f2efe6', 'burns fiercely', 'more'],
+      ['iron', 800, 190, '#9aaba3', 'sparks', 'order'],
+      ['copper', 1180, 80, '#5d7068', 'only darkens', 'order'],
+    ];
+    bars.forEach(([name, x, h, col, what, mark], i) => {
+      const g = G(p, { o: 0 });
+      mk('rect', { x: x - 70, y: 640 - h, width: 140, height: h, rx: 10, fill: col, 'fill-opacity': .9 }, g);
+      T(g, name, { x, y: 690, size: 28, fill: col === COL.faint ? COL.dim : col, anchor: 'middle', weight: 600 });
+      T(g, what, { x, y: 726, size: 24, fill: COL.dim, anchor: 'middle' });
+      show(g, m(mark, .3 + i * .5), .8);
+    });
+    const a = path(p, 'M1300 792H330M354 780L330 792L354 804', { fill: 'none', stroke: MARK, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, { d: 0 });
+    draw(a, m('order', 1.6), 1.2);
+    tx(p, 'more reactive', 340, 776, m('order', 2.6), { size: 26, fill: MARK });
+  }],
+  ['decompose', 'Decomposition', (m) => {
+    const p = panel(0);
+    ctr(p, 'Decomposition', 800, 172, .2, { size: 34, weight: 600 });
+    eqn(p, [['AB → A + B', COL.dim]], { x: 1180, y: 248, size: 30, t0: m('rev'), anchor: 'middle' });
+    tx(p, 'the reverse of direct combination', 1180, 292, m('rev', .8), { size: 25, fill: COL.dim, anchor: 'middle' });
+    burner(p, 380, 760); flame(p, 380, 626, 1.35);
+    tube(p, 380, 190, 140, 310);
+    const powder = mk('rect', { x: 322, y: 440, width: 116, height: 46, rx: 8, fill: '#b03a2e' }, p);
+    put(powder, { o: 0 }); show(powder, m('hgo'), .5); pulse(powder, m('hgo', .4), 1.6);
+    tw(powder, { c_fill: '#c9cdd2' }, m('hg'), 1.4);
+    [[330, 412], [422, 404], [352, 380], [408, 372], [380, 428]].forEach(([x, y], i) => {
+      const d = mk('circle', { cx: x, cy: y, r: 7, fill: '#cfd4d9' }, p);
+      put(d, { o: 0 }); show(d, m('hg', .5 + i * .18), .4);
+    });
+    for (let i = 0; i < 6; i++) {
+      const g = mk('circle', { cx: 342 + i * 15, cy: 196, r: 7 + (i % 3) * 3, fill: '#cfe8f5', 'fill-opacity': .3 }, p);
+      put(g, { o: 0 });
+      prog(q => put(g, { y: 200 - q * 160, o: q < .85 ? .55 : 0 }), m('hg', .4 + i * .2), 2.6);
+    }
+    const splint = G(p, { o: 0 });
+    path(splint, 'M540 132L424 186', { stroke: '#c9b18a', 'stroke-width': 8, 'stroke-linecap': 'round' });
+    const tip = mk('circle', { cx: 424, cy: 186, r: 10, fill: '#ffcf7a' }, splint);
+    show(splint, m('o2'), .5);
+    tw(tip, { a_r: 22 }, m('o2', .9), .6, back);
+    tw(tip, { c_fill: '#ffffff' }, m('o2', .9), .6);
+    const eq = eqn(p, [['2HgO', REACT], ['  →  ', COL.dim], ['2Hg', PROD], [' + ', COL.dim], ['O₂', PROD]], { x: 760, y: 400, size: 38, t0: m('eq2') });
+    ctr(p, 'Δ', eq.mid(0) + 88, 374, m('eq2', .3), { size: 28, fill: HEAT, font: MATH });
+    [['mercury oxide', 0], ['mercury', 2], ['oxygen', 4]].forEach(([w, k]) => ctr(p, w, eq.mid(k), 452, m('eq2', 1.2), { size: 23, fill: COL.dim }));
+    tx(p, 'One substance in, two out.', 760, 570, m('note'), { size: 32, fill: MARK, weight: 600 });
+    tx(p, 'That is decomposition.', 760, 616, m('note', 1.2), { size: 28, fill: COL.dim });
+  }],
+  ['q2', 'Quick check', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-decomp', prompt: ['What did the heat do to the red mercury oxide?'],
+    build: choice([['It broke it into mercury and oxygen.'], ['It combined it with oxygen.'], ['It only melted it, unchanged.']], 0,
+      ['One compound split into simpler substances, and the glowing splint proved the gas was oxygen.'],
+      [null, ['Combining with oxygen is direct combination, the opposite of what happened.'],
+       ['Melted mercury oxide would still be mercury oxide, and no gas would relight a splint.']]),
+  }], done) }],
+  ['wrap', 'Summary', (m) => {
+    const p = panel(0);
+    ctr(p, 'Three things to keep', 800, 186, .2, { size: 34, weight: 600 });
+    [['A reaction makes new substances; its signs are colour, smell, gas, a solid, light or heat.', 'w1'],
+     ['Direct combination joins two substances into one, as a metal does with oxygen.', 'w2'],
+     ['Decomposition breaks one compound into simpler ones, driven by heat or light.', 'w3']].forEach(([str, mark], i) => {
+      const g = G(p, { x: -16, o: 0 }), y = 320 + i * 150;
+      mk('circle', { cx: 220, cy: y - 12, r: 28, fill: MARK }, g);
+      T(g, String(i + 1), { x: 220, y, size: 32, fill: COL.board, weight: 700, anchor: 'middle' });
+      T(g, str, { x: 276, y: y + 2, size: 30, weight: 500 });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+  ['final1', 'Chapter practice', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-sort', prompt: ['Is each reaction direct combination or decomposition?'],
+    build: grid([
+      { parts: ['2Mg + O₂ → 2MgO'], ans: ['comb'], why: 'Two substances join into one compound.' },
+      { parts: ['2HgO → 2Hg + O₂'], ans: ['dec'], why: 'One compound breaks into two simpler substances.' },
+      { parts: ['CaCO₃ → CaO + CO₂'], ans: ['dec'], why: 'One compound splits into a solid and a gas.' },
+      { parts: ['H₂ + Cl₂ → 2HCl'], ans: ['comb'], why: 'Two substances combine into one compound.' },
+    ], [['comb', 'Direct combination', REACT], ['dec', 'Decomposition', PROD]], { multi: false, text: true }),
+  }, {
+    id: 'p-sign', prompt: ['Which of these is evidence that a chemical reaction has taken place?'],
+    build: choice([['A gas bubbles off a solid.'], ['A piece of ice melts.'], ['Sugar dissolves in water.']], 0,
+      ['New substances form, and one of them is a gas.'],
+      [null, ['Melting only changes state: the substance is still water.'],
+       ['Dissolving spreads the sugar through the water; no new substance is made.']]),
+  }, {
+    id: 'p-pred', prompt: ['A metal is heated in air and only darkens slightly. Where does it sit in the reactivity series?'],
+    build: choice([['Below copper.'], ['Between magnesium and iron.'], ['Above magnesium.']], 0,
+      ['A metal that barely reacts is less reactive than copper, which at least forms a black layer.'],
+      [null, ['Metals there react strongly: iron sparks, magnesium burns with a white light.'],
+       ['Nothing is more reactive than magnesium here; it burns fiercely.']]),
+  }], done, 'Chapter practice') }],
+  ['finish', 'Finished', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
