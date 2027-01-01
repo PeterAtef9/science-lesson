@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade 4 Science · 5 · The wrong place</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<!-- Episode 5 of the living-organism series: landscape 1600 x 900 for a classroom projector. The frog is taken out of
+     the pond it belongs in and put on sand. The same three symbols from episode 4 stand at the top of the frame, and
+     they are emptied one at a time, in place: the water dries out of its disc, the leaf is eaten back to a stem, the
+     roof lifts off and tips over. Three empty rings are left where three things were. The last beat answers with the
+     acacia, which has its own three in that same desert. Every shape is drawn in code; no words in the picture. -->
+<script src="../lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="../img/art.js"></script>
+<script src="../lib/icons.js"></script>
+<script src="../lib/shorts.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 5, title: 'The wrong place', minutes: 1, language: 'en', next: '../ch06/' };
+
+const vis = (e, on) => { e.style.display = on ? '' : 'none'; };
+const PAPER = '#f2e9d7', PAPER_L = '#fbf6ea', INK_C = '#221d18', STEEL_C = '#8a7d68', STEEL_D = '#6b6153',
+  SKY_C = '#e9e2cf', HAZE_C = '#ded4bb', GRASS_C = '#cdd3a8', GRASS_D = '#b7c091', SOIL_C = '#cbb08a',
+  SOIL_D = '#b2956f', BARK_C = '#a08464', BARK_D = '#7d6448', LEAF_C = '#5f9b5f', LEAF_D = '#3f7a4e',
+  POND_C = '#a9c6cc', POND_D = '#7fa6b0', WATER_L = '#dceced', RIM_C = '#c3b596', GREEN_C = '#3f7a4e',
+  GOLD_C = '#d8a13a', RED_C = '#c8281e', STONE_C = '#b6ab95', BROWN_C = '#8a6a4a';
+const HORIZON = 430, GROUND = 700, POND_X = 1160, POND_Y = 726, TREE_X = 420;
+let UIDH = 0;
+
+/* ---------- the three things a habitat gives, drawn once and kept on the screen ---------- */
+const SYM = {
+  water(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x},${y - 30 * s} C${x + 20 * s},${y - 6 * s} ${x + 22 * s},${y + 18 * s} ${x},${y + 26 * s} C${x - 22 * s},${y + 18 * s} ${x - 20 * s},${y - 6 * s} ${x},${y - 30 * s} Z`,
+         { fill: POND_D, stroke: '#5d818a', 'stroke-width': 2.6 });
+    path(g, `M${x - 7 * s},${y + 6 * s} C${x - 12 * s},${y + 14 * s} ${x - 6 * s},${y + 20 * s} ${x + 2 * s},${y + 20 * s}`,
+         { stroke: WATER_L, 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round' }, { o: .85 });
+  },
+  food(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x},${y - 26 * s} C${x + 26 * s},${y - 14 * s} ${x + 22 * s},${y + 14 * s} ${x},${y + 26 * s} C${x - 22 * s},${y + 14 * s} ${x - 26 * s},${y - 14 * s} ${x},${y - 26 * s} Z`,
+         { fill: LEAF_C, stroke: '#33653f', 'stroke-width': 2.6 });
+    path(g, `M${x},${y + 24 * s} L${x},${y - 22 * s}`, { stroke: '#2b5a36', 'stroke-width': 2.6 }, { o: .8 });
+  },
+  shelter(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x - 30 * s},${y + 2 * s} L${x},${y - 26 * s} L${x + 30 * s},${y + 2 * s}`, { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    rect(g, x - 22 * s, y + 2 * s, 44 * s, 24 * s, { fill: '#d8c9a9', stroke: BARK_D, 'stroke-width': 3, rx: 3 });
+    rect(g, x - 6 * s, y + 12 * s, 12 * s, 14 * s, { fill: BARK_D, rx: 2 });
+  },
+};
+// the row that stays: three discs, the first two drawn before the beat that brings them in
+function makeHud(parent, y = 116, x0 = 632, gap = 168, r = 60) {
+  const g = G(parent, {});
+  const disc = (i, kind) => {
+    const d = G(g, { x: x0 + i * gap, y, o: 0, s: .7 });
+    mk('circle', { r, fill: '#fbf6ea', stroke: '#cdbf9f', 'stroke-width': 3 }, d);
+    SYM[kind](d, 0, 0, r * .78);
+    const ring = mk('circle', { r: r + 9, fill: 'none', stroke: GREEN_C, 'stroke-width': 4 }, d);
+    put(ring, { o: 0 });
+    return { d, ring, r };
+  };
+  return { g, water: disc(0, 'water'), food: disc(1, 'food'), shelter: disc(2, 'shelter') };
+}
+// a symbol lights as it is named: the disc brightens, and a green ring snaps round it
+function light(item, t) {
+  tw(item.d, { o: 1, s: 1 }, t, .3, back);
+  put(item.ring, { o: 0, s: 1.5 });
+  tw(item.ring, { o: .9, s: 1 }, t + .05, .3, out);
+  tw(item.ring, { o: 0 }, t + .75, .5, lin);
+}
+const dim = (item, t) => tw(item.d, { o: .42 }, t, .3, lin);
+
+/* ---------- the place ---------- */
+// the sky, the far hills, the field and the soil under it: one landscape, drawn from the same few colours
+function makeGround(parent, { wide = 0 } = {}) {
+  const g = G(parent, {});
+  rect(g, -700, -700, 3000, 1900, { fill: SKY_C });
+  mk('circle', { cx: 1400, cy: 150, r: 78, fill: '#faf2da' }, g);
+  mk('circle', { cx: 1400, cy: 150, r: 128, fill: '#faf2da', opacity: .4 }, g);
+  path(g, `M-700,${HORIZON} C-300,${HORIZON - 60} 120,${HORIZON + 6} 560,${HORIZON - 40} C1000,${HORIZON - 86} 1400,${HORIZON - 4} 2300,${HORIZON - 56} L2300,1400 L-700,1400 Z`, { fill: HAZE_C });
+  rect(g, -700, HORIZON + 34, 3000, GROUND - HORIZON - 34, { fill: GRASS_C });
+  rect(g, -700, GROUND, 3000, 260, { fill: SOIL_C });
+  path(g, `M-700,${GROUND} L2300,${GROUND}`, { stroke: GRASS_D, 'stroke-width': 5 }, { o: .8 });
+  // a few grass tufts on the field
+  let seed = 4711;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  for (let i = 0; i < 26; i++) {
+    const x = -640 + i * 116 + rnd() * 50, y = GROUND - 6 - rnd() * 130, h = 10 + rnd() * 16;
+    path(g, `M${x},${y} q-4,${-h * .6} -8,${-h}`, { stroke: GRASS_D, 'stroke-width': 2.6 }, { o: .55 });
+    path(g, `M${x + 4},${y} q4,${-h * .6} 8,${-h}`, { stroke: GRASS_D, 'stroke-width': 2.6 }, { o: .45 });
+  }
+  return g;
+}
+// one tree: a trunk that forks, a canopy of three crowns, roots that reach down into the soil, a nest in the fork
+function makeTree(parent, x, base, { k = 1 } = {}) {
+  const g = G(parent, { x, y: base, s: k });
+  const roots = G(g, {});
+  path(roots, 'M0,4 C-18,30 -46,44 -74,58', { stroke: BARK_D, 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }, { o: .9 });
+  path(roots, 'M0,4 C18,30 48,46 76,60', { stroke: BARK_D, 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }, { o: .9 });
+  path(roots, 'M0,6 C-2,34 -8,52 -18,74', { stroke: BARK_D, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  path(roots, 'M0,6 C6,32 14,50 26,72', { stroke: BARK_D, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  // the trunk and two branches
+  path(g, 'M-16,0 C-12,-70 -10,-130 -8,-186 L8,-186 C10,-130 12,-70 16,0 Z', { fill: BARK_C, stroke: BARK_D, 'stroke-width': 3.4, 'stroke-linejoin': 'round' });
+  path(g, 'M-6,-140 C-30,-176 -56,-196 -86,-212', { stroke: BARK_C, 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M6,-150 C30,-186 56,-204 88,-220', { stroke: BARK_C, 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M0,-186 L0,-214', { stroke: BARK_C, 'stroke-width': 11, 'stroke-linecap': 'round' });
+  // the canopy: three crowns, the middle one over the fork
+  const crown = (cx, cy, rx, ry, fill) => mk('ellipse', { cx, cy, rx, ry, fill, stroke: LEAF_D, 'stroke-width': 2.4 }, g);
+  crown(-78, -232, 96, 66, LEAF_D);
+  crown(84, -240, 100, 70, LEAF_C);
+  crown(0, -290, 124, 84, LEAF_C);
+  crown(-30, -300, 84, 56, '#6fae6a');
+  // the nest, in the fork where the two branches meet
+  const nest = G(g, { x: 8, y: -196 });
+  path(nest, 'M-34,0 C-34,-20 -16,-28 0,-28 C16,-28 34,-20 34,0 C34,12 -34,12 -34,0 Z', { fill: '#c9a86e', stroke: '#8f7143', 'stroke-width': 2.6 });
+  for (let i = 0; i < 5; i++) path(nest, `M${-30 + i * 6},${-14 + i * 2} q${12 + i * 3},${-8} ${26 + i * 4},0`, { stroke: '#8f7143', 'stroke-width': 1.8 }, { o: .5 });
+  return { g, roots, nest };
+}
+// the pond: a sheet of water in the field, a lighter line on it, reeds and stones at the edge
+function makePond(parent, x, y, { rx = 330, ry = 96 } = {}) {
+  const g = G(parent, { x, y });
+  mk('ellipse', { rx: rx + 14, ry: ry + 12, fill: '#c4c9a0' }, g);
+  mk('ellipse', { rx, ry, fill: POND_C, stroke: POND_D, 'stroke-width': 3 }, g);
+  const line = mk('ellipse', { rx: rx * .82, ry: ry * .74, fill: 'none', stroke: WATER_L, 'stroke-width': 5 }, g);
+  put(line, { o: .8 });
+  // reeds at the far edge and a stone or two
+  for (let i = 0; i < 7; i++) {
+    const a = -2.5 + i * .35, px = Math.cos(a) * rx * .96, py = Math.sin(a) * ry * .8;
+    path(g, `M${px},${py} q-6,-26 -2,-46`, { stroke: '#8fae6f', 'stroke-width': 3.2 }, { o: .85 });
+    path(g, `M${px + 8},${py} q6,-22 2,-40`, { stroke: '#6f8f55', 'stroke-width': 3 }, { o: .7 });
+  }
+  mk('ellipse', { cx: -rx * .72, cy: ry * .74, rx: 26, ry: 12, fill: STONE_C, stroke: '#9a8f79', 'stroke-width': 2 }, g);
+  mk('ellipse', { cx: rx * .78, cy: ry * .7, rx: 20, ry: 9, fill: STONE_C, stroke: '#9a8f79', 'stroke-width': 2 }, g);
+  return { g, line };
+}
+function makeFrog(parent, { k = 1, tone = false } = {}) {
+  const g = G(parent, { s: k });
+  const skin = tone ? '#a3a396' : '#7fae5a', skinL = tone ? '#b4b4a6' : '#8fbe66',
+    skinD = tone ? '#78786c' : '#547a37', mouth = tone ? '#5f5f55' : '#3f5c2b';
+  path(g, 'M-36,30 q-15,9 -22,22', { stroke: skinD, 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M36,30 q15,9 22,22', { stroke: skinD, 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M-18,38 q-7,12 -4,20', { stroke: skinD, 'stroke-width': 7, 'stroke-linecap': 'round' });
+  path(g, 'M18,38 q7,12 4,20', { stroke: skinD, 'stroke-width': 7, 'stroke-linecap': 'round' });
+  mk('ellipse', { cx: 0, cy: 12, rx: 38, ry: 28, fill: skin, stroke: skinD, 'stroke-width': 2.6 }, g);
+  for (const x of [-17, 17]) {
+    mk('circle', { cx: x, cy: -18, r: 13, fill: skinL, stroke: skinD, 'stroke-width': 2.6 }, g);
+    mk('circle', { cx: x, cy: -20, r: 5.5, fill: INK_C }, g);
+    mk('circle', { cx: x + 1.8, cy: -21.8, r: 1.8, fill: '#ffffff' }, g);
+  }
+  path(g, 'M-22,10 q22,16 44,0', { stroke: mouth, 'stroke-width': 3 });
+  return { g };
+}
+// a small bird: body, head, beak, wing, tail
+function makeBird(parent, { k = 1 } = {}) {
+  const g = G(parent, { s: k });
+  mk('ellipse', { cx: 0, cy: 0, rx: 26, ry: 18, fill: '#6f7f95', stroke: '#4c5a6d', 'stroke-width': 2.4 }, g);
+  mk('circle', { cx: 22, cy: -12, r: 12, fill: '#7d8ea6', stroke: '#4c5a6d', 'stroke-width': 2.2 }, g);
+  path(g, 'M33,-14 L46,-9 L33,-6 Z', { fill: GOLD_C, stroke: '#a87c1e', 'stroke-width': 1.8 });
+  mk('circle', { cx: 26, cy: -15, r: 2.6, fill: INK_C }, g);
+  path(g, 'M-2,-6 C10,-16 22,-8 16,2 C6,10 -2,4 -2,-6 Z', { fill: '#5c6b80', stroke: '#4c5a6d', 'stroke-width': 2 }, { o: .95 });
+  path(g, 'M-24,0 L-44,-10 L-40,6 Z', { fill: '#5c6b80', stroke: '#4c5a6d', 'stroke-width': 2 });
+  return { g };
+}
+function makeInsect(parent, { k = 1 } = {}) {
+  const g = G(parent, { s: k });
+  // six legs you can count at projector size
+  for (let i = 0; i < 3; i++) {
+    const y = -2 + i * 7;
+    path(g, `M-6,${y} L-20,${y - 9}`, { stroke: '#2b2118', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, { o: .9 });
+    path(g, `M-6,${y} L-20,${y + 7}`, { stroke: '#2b2118', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, { o: .9 });
+    path(g, `M6,${y} L20,${y - 9}`, { stroke: '#2b2118', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, { o: .9 });
+    path(g, `M6,${y} L20,${y + 7}`, { stroke: '#2b2118', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, { o: .9 });
+  }
+  // the wings, then the body with its bands, then the head and its antennae
+  mk('ellipse', { cx: -6, cy: -20, rx: 17, ry: 10, fill: '#e8f1f5', stroke: '#a9bcc6', 'stroke-width': 2 }, g).setAttribute('transform', 'rotate(-24 -6 -20)');
+  mk('ellipse', { cx: 10, cy: -20, rx: 15, ry: 9, fill: '#e8f1f5', stroke: '#a9bcc6', 'stroke-width': 2 }, g).setAttribute('transform', 'rotate(18 10 -20)');
+  mk('ellipse', { cx: 0, cy: 0, rx: 20, ry: 13, fill: '#4a3a22', stroke: '#2b2118', 'stroke-width': 2.4 }, g);
+  for (const x of [-8, 2]) path(g, `M${x},-12 C${x + 2},0 ${x + 2},2 ${x},12`, { stroke: '#d8a13a', 'stroke-width': 4 }, { o: .95 });
+  mk('circle', { cx: 20, cy: -3, r: 9, fill: '#3b2f1e', stroke: '#2b2118', 'stroke-width': 2.2 }, g);
+  mk('circle', { cx: 23, cy: -5, r: 2.6, fill: '#f7f0df' }, g);
+  path(g, 'M24,-11 q6,-7 12,-9', { stroke: '#2b2118', 'stroke-width': 2, 'stroke-linecap': 'round' });
+  path(g, 'M18,-12 q3,-8 9,-11', { stroke: '#2b2118', 'stroke-width': 2, 'stroke-linecap': 'round' });
+  return { g };
+}
+
+// a heron's shadow, crossing the pond: the shape that makes a frog hide
+function makeHeron(parent) {
+  const g = G(parent, { o: 0 });
+  const sh = '#3a3a3a';
+  path(g, 'M-46,6 C-24,-14 24,-20 62,-4 C74,2 76,14 62,18 C30,26 -14,24 -40,16 C-54,11 -56,8 -46,6 Z', { fill: sh }, { o: .3 });
+  // the neck goes up and over, the head and the long beak at the end of it
+  path(g, 'M56,-6 C86,-22 96,-52 84,-78 C78,-92 96,-98 106,-90 C120,-80 112,-56 104,-40 C96,-24 82,-6 70,4 Z', { fill: sh }, { o: .3 });
+  path(g, 'M100,-92 L146,-104 L104,-80 Z', { fill: sh }, { o: .3 });
+  path(g, 'M-30,18 L-34,64 M10,20 L14,66', { stroke: sh, 'stroke-width': 5, 'stroke-linecap': 'round' }, { o: .3 });
+  path(g, 'M-46,10 L-84,4 L-72,20 Z', { fill: sh }, { o: .3 });
+  return g;
+}
+
+
+/* ---------- the desert, the acacia, and the three discs that are emptied ---------- */
+function makeDesert(parent) {
+  const g = G(parent, {});
+  rect(g, -700, -700, 3000, 1900, { fill: '#f4e7cb' });
+  mk('circle', { cx: 1290, cy: 132, r: 148, fill: '#f8e6ae' }, g).setAttribute('opacity', .45);
+  mk('circle', { cx: 1290, cy: 132, r: 88, fill: '#faeec2' }, g);
+  path(g, 'M-700,468 C-200,418 200,498 700,458 C1100,426 1500,484 2300,438 L2300,1400 L-700,1400 Z', { fill: '#e9d0a0' });
+  path(g, 'M-700,566 C-100,524 400,604 900,562 C1400,522 1800,602 2300,562 L2300,1400 L-700,1400 Z', { fill: '#e0c084' });
+  path(g, 'M-700,700 C0,676 600,716 1200,690 C1700,668 2000,706 2300,686 L2300,1400 L-700,1400 Z', { fill: '#d8b374' });
+  // cracked, dry ground
+  let seed = 8821;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  for (let i = 0; i < 14; i++) {
+    const x = -640 + i * 130 + rnd() * 40, y = 740 + rnd() * 130;
+    path(g, `M${x},${y} l22,-14 l18,10 l16,-12`, { stroke: '#c19c5c', 'stroke-width': 2.6 }, { o: .55 });
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = -600 + i * 240 + rnd() * 60, y = 690 + rnd() * 60;
+    mk('ellipse', { cx: x, cy: y, rx: 16 + rnd() * 12, ry: 7 + rnd() * 4, fill: '#c9a86e', stroke: '#a8854c', 'stroke-width': 2 }, g).setAttribute('opacity', .8);
+  }
+  return g;
+}
+// the acacia: a flat crown on a thin forked trunk, and roots that go deep to water under the sand
+function makeAcacia(parent, x, base, { k = 1 } = {}) {
+  const g = G(parent, { x, y: base, s: k });
+  // a cut-away of the sand, so the roots and the water under them are visible
+  const soil = G(g, { o: 0 });
+  rect(soil, -980, 36, 1960, 74, { fill: '#dfb87c' });
+  path(soil, 'M-980,36 L980,36', { stroke: '#c79f63', 'stroke-width': 3 }, { o: .7 });
+  const water = G(g, { o: 0 });
+  rect(water, -980, 110, 1960, 52, { fill: POND_C });
+  path(water, 'M-980,116 L980,116', { stroke: WATER_L, 'stroke-width': 5 }, { o: .9 });
+  for (let i = 0; i < 14; i++) path(water, `M${-940 + i * 140},142 q14,-9 28,0`, { stroke: POND_D, 'stroke-width': 3 }, { o: .45 });
+  const roots = G(g, {});
+  path(roots, 'M-6,4 C-14,40 -24,70 -34,104', { stroke: BARK_D, 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' }, { o: .95 });
+  path(roots, 'M6,4 C14,40 24,70 34,104', { stroke: BARK_D, 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' }, { o: .95 });
+  path(roots, 'M-18,50 C-52,78 -104,94 -168,104', { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  path(roots, 'M18,50 C52,78 104,94 168,104', { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  path(roots, 'M0,10 L0,104', { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round' }, { o: .7 });
+  // the trunk: short, and it forks low into a wide flat crown
+  path(g, 'M-14,0 C-11,-50 -9,-96 -11,-140 L11,-140 C9,-96 11,-50 14,0 Z', { fill: BARK_C, stroke: BARK_D, 'stroke-width': 3.4 });
+  path(g, 'M-9,-132 C-62,-158 -112,-176 -164,-188', { stroke: BARK_C, 'stroke-width': 11, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M9,-132 C62,-158 112,-176 164,-188', { stroke: BARK_C, 'stroke-width': 11, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M0,-140 C-30,-164 -66,-178 -104,-190', { stroke: BARK_C, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M0,-140 C30,-164 66,-178 104,-190', { stroke: BARK_C, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' });
+  // the crown: two wide layers, then the small leaves that lose less water, all over it
+  mk('ellipse', { cx: 0, cy: -206, rx: 214, ry: 48, fill: '#6f9a52', stroke: '#4f7539', 'stroke-width': 2.6 }, g);
+  mk('ellipse', { cx: -104, cy: -224, rx: 126, ry: 42, fill: '#7d9c5e' }, g);
+  mk('ellipse', { cx: 106, cy: -222, rx: 122, ry: 40, fill: '#7d9c5e' }, g);
+  for (let i = 0; i < 40; i++) {
+    const a = i * 2.4, rr = .25 + (i % 5) * .16;
+    const px = Math.cos(a) * 200 * rr * 1.02, py = -206 + Math.sin(a) * 44 * rr;
+    mk('ellipse', { cx: px, cy: py, rx: 9, ry: 4.4, fill: i % 2 ? '#8fae6f' : '#5f8a46' }, g).setAttribute('opacity', .9);
+  }
+  return { g, roots, water, soil };
+}
+
+// a disc for one of the three things: it can be drained, eaten away, or have its roof lifted off
+function makeDisc(parent, kind, x, y, r = 64) {
+  const g = G(parent, { x, y });
+  const id = 'dc' + (++UIDH);
+  mk('circle', { r }, mk('clipPath', { id }, mk('defs', {}, g)));
+  mk('circle', { r, fill: PAPER_L, stroke: RIM_C, 'stroke-width': 3.4 }, g);
+  const sym = G(g, {});
+  let parts = {};
+  if (kind === 'water') SYM.water(sym, 0, 0, r * .8);
+  else if (kind === 'food') {
+    const s = r * .8 / 46;
+    const leaf = G(sym, {});
+    path(leaf, `M0,${-26 * s} C${26 * s},${-14 * s} ${22 * s},${14 * s} 0,${26 * s} C${-22 * s},${14 * s} ${-26 * s},${-14 * s} 0,${-26 * s} Z`,
+         { fill: LEAF_C, stroke: '#33653f', 'stroke-width': 2.6 });
+    path(leaf, `M0,${24 * s} L0,${-22 * s}`, { stroke: '#2b5a36', 'stroke-width': 2.6 }, { o: .8 });
+    parts = { leaf };
+  } else {
+    const s = r * .8 / 46;
+    const roof = G(sym, {});
+    path(roof, `M${-30 * s},${2 * s} L0,${-26 * s} L${30 * s},${2 * s}`, { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    rect(sym, -22 * s, 2 * s, 44 * s, 24 * s, { fill: '#d8c9a9', stroke: BARK_D, 'stroke-width': 3, rx: 3 });
+    rect(sym, -6 * s, 12 * s, 12 * s, 14 * s, { fill: BARK_D, rx: 2 });
+    parts = { roof };
+  }
+  // the thing that takes it away: a cover for the drain, the leaf itself for the food, the roof for the shelter
+  const cover = rect(g, -r, 2 * r, 2 * r, 2 * r, { fill: PAPER_L });
+  cover.setAttribute('clip-path', `url(#${id})`);
+  const bad = G(g, { o: 0 });
+  mk('circle', { r: r + 7, fill: 'none', stroke: RED_C, 'stroke-width': 5 }, bad);
+  path(bad, `M${-r * .52},${-r * .34} l${r * .3},${r * .26} l${-r * .2},${r * .3}`, { stroke: RED_C, 'stroke-width': 3.6 }, { o: .85 });
+  path(bad, `M${r * .36},${-r * .46} l${-r * .24},${r * .34} l${r * .3},${r * .2}`, { stroke: RED_C, 'stroke-width': 3.6 }, { o: .85 });
+  const ring = mk('circle', { r: r + 7, fill: 'none', stroke: GREEN_C, 'stroke-width': 4 }, g);
+  put(ring, { o: 0 });
+  return { g, sym, parts, cover, bad, ring, r, kind };
+}
+const lightDisc = (d, t) => { tw(d.ring, { o: .9 }, t, .3, out); tw(d.ring, { o: 0 }, t + .7, .5, lin); };
+// the water dries out of its disc from the bottom up
+function dryDisc(d, t, dur = 1.5) {
+  prog(q => put(d.cover, { y: 2 * d.r * (1 - q) }), t, dur, lin);
+  tw(d.sym, { o: .12 }, t + dur * .7, dur * .3, lin);
+  tw(d.bad, { o: 1 }, t + dur * .5, .5, lin);
+  tw(d.ring, { o: 0 }, t, .2, lin);
+}
+const emptyDisc = (d) => { put(d.cover, { y: 0 }); put(d.sym, { o: .12 }); put(d.bad, { o: 1 }); put(d.ring, { o: 0 }); };
+
+/* ---------- the beats ---------- */
+const DISC_Y = 116, DISC_X = [632, 800, 968], DISC_R = 58;
+function discRow(parent) {
+  return { water: makeDisc(parent, 'water', DISC_X[0], DISC_Y, DISC_R),
+           food: makeDisc(parent, 'food', DISC_X[1], DISC_Y, DISC_R),
+           shelter: makeDisc(parent, 'shelter', DISC_X[2], DISC_Y, DISC_R) };
+}
+const BEATS = [
+  // 1. The frog is in the right place, and the three things are all there. Then it is taken somewhere else.
+  ['ask', 'The right place', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    const pond = makePond(world, POND_X, POND_Y);
+    makeTree(world, TREE_X, GROUND + 40, { k: 1.16 });
+    tw(world, { s: 1.05, x: -30 }, 0, D, lin);
+    prog(q => put(pond.line, { o: .5 + .3 * Math.abs(Math.sin(q * D * 1.6)) }), 0, D, lin);
+    const frog = makeFrog(world, { k: 1.1 });
+    put(frog.g, { x: POND_X - 60, y: POND_Y - 60 });
+    prog(q => put(frog.g, { y: POND_Y - 60 + Math.sin(q * D * 2) * 5 }), 0, D, lin);
+    const d = discRow(s);
+    for (const [k, t] of [['water', .2], ['food', .4], ['shelter', .6]]) {
+      put(d[k].g, { o: 0, s: .7 }); tw(d[k].g, { o: 1, s: 1 }, t, .4, back);
+    }
+    // all three, one after another, over the pond where the frog is
+    [['water', m('frog') + .1], ['food', m('frog') + .7], ['shelter', m('frog') + 1.3]].forEach(([k, t]) => lightDisc(d[k], t));
+    // and then the frog is lifted out of it
+    tw(frog.g, { x: 760, y: 300, s: .8, r: -8 }, D - 2.3, 1.1, io);
+    tw(world, { o: 0 }, D - 1.9, 1.3, lin);
+  }],
+
+  // 2. The water goes first: the disc dries out, and so does the frog.
+  ['water', 'The water', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeDesert(world);
+    tw(world, { s: 1.06, y: -10 }, 0, D, lin);
+    const d = discRow(s);
+    for (const k of ['water', 'food', 'shelter']) put(d[k].g, { o: 1, s: 1 });
+    const frog = makeFrog(world, { k: .95 });
+    put(frog.g, { x: 800, y: 690 });
+    tw(frog.g, { y: 682 }, 0, 1.4, io);
+    // the heat comes off the sand all the time
+    for (let i = 0; i < 5; i++) {
+      const heat = path(world, `M${180 + i * 300},760 q10,-40 0,-80`, { stroke: '#e7cf9c', 'stroke-width': 4 }, { o: 0 });
+      prog(q => put(heat, { o: .5 * Math.abs(Math.sin(q * D * 1.4 + i)) }), 0, D, lin);
+    }
+    // the water leaves the disc from the bottom up, and the ring round it goes red
+    dryDisc(d.water, m('w'), 2.2);
+    // the frog dries: it sinks a little and its colour goes
+    tw(frog.g, { y: 706, s: .9 }, 4.6, 1.6, io);
+    prog(q => { if (q > .5) put(frog.g, { r: -3 }); }, 0, D, lin);
+  }],
+
+  // 3. Then the food: the leaf is eaten back to nothing, and the insects are far away.
+  ['food', 'The food', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeDesert(world);
+    tw(world, { s: 1.08, y: -12 }, 0, D, lin);
+    const d = discRow(s);
+    put(d.water.g, { o: 1, s: 1 }); put(d.food.g, { o: 1, s: 1 }); put(d.shelter.g, { o: 1, s: 1 });
+    emptyDisc(d.water);
+    const frog = makeFrog(world, { k: .95 });
+    put(frog.g, { x: 800, y: 700, s: .9, r: -3 });
+    // two insects, far apart and high up, too far for a frog on sand
+    [[300, 250], [1180, 210]].forEach(([x, y], i) => {
+      const bug = makeInsect(world, { k: .8 });
+      put(bug.g, { x, y, o: 0 });
+      tw(bug.g, { o: .85 }, 1.6 + i * .4, .5, lin);
+      prog(q => put(bug.g, { x: x + Math.sin(q * D * 1.1 + i) * 30, y: y + Math.cos(q * D * 1.3 + i) * 18 }), 0, D, lin);
+    });
+    // the leaf is eaten away
+    tw(d.food.parts.leaf, { s: .05, o: 0 }, m('f'), 1.7, io);
+    tw(d.food.bad, { o: 1 }, m('f') + 1.2, .5, lin);
+    tw(d.food.ring, { o: 0 }, m('f'), .2, lin);
+    tw(frog.g, { y: 712 }, 4.6, 1.4, io);
+  }],
+
+  // 4. Then the shelter: the roof lifts off and tips over, and there is no shade left.
+  ['shelter', 'The shelter', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeDesert(world);
+    tw(world, { s: 1.1, y: -14 }, 0, D, lin);
+    const d = discRow(s);
+    for (const k of ['water', 'food', 'shelter']) put(d[k].g, { o: 1, s: 1 });
+    emptyDisc(d.water); emptyDisc(d.food);
+    const frog = makeFrog(world, { k: .95 });
+    put(frog.g, { x: 800, y: 712, s: .9, r: -3 });
+    // the sun comes down on it and there is nothing over its head
+    const sun = mk('circle', { cx: 1290, cy: 132, r: 118, fill: '#fbeec0' }, world);
+    put(sun, { o: 0 }); tw(sun, { o: .85 }, 1.4, 1.2, lin);
+    for (let i = 0; i < 7; i++) {
+      const ray = path(world, `M${560 + i * 90},${760} L${700 + i * 60},${240}`, { stroke: '#f3dfa8', 'stroke-width': 5, 'stroke-dasharray': '16 14' }, { d: 0 });
+      tw(ray, { d: 1 }, 2.4 + i * .12, .9, out);
+      tw(ray, { o: 0 }, 5.4 + i * .1, .8, lin);
+    }
+    // the roof lifts off and tips away
+    tw(d.shelter.parts.roof, { y: -110, r: 46, o: 0 }, m('s'), 1.8, io);
+    tw(d.shelter.bad, { o: 1 }, m('s') + 1.3, .5, lin);
+    tw(d.shelter.ring, { o: 0 }, m('s'), .2, lin);
+    tw(frog.g, { y: 722, s: .86 }, 5.2, 1.4, io);
+  }],
+
+  // 5. Three things gone: not a bad frog, the wrong place.
+  ['loss', 'The wrong place', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeDesert(world);
+    tw(world, { s: 1.22, x: 800 - 800 * 1.22, y: 560 - 712 * 1.22 }, 0, D, lin);
+    const d = discRow(s);
+    for (const k of ['water', 'food', 'shelter']) { put(d[k].g, { o: 1, s: 1 }); emptyDisc(d[k]); }
+    const frog = makeFrog(world, { k: .95 });
+    put(frog.g, { x: 800, y: 712, s: .86, r: -3 });
+    // the same frog, greyed, settling down on the sand
+    const grey = makeFrog(world, { k: .95, tone: true });
+    put(grey.g, { x: 800, y: 712, s: .86, r: -3, o: 0 });
+    prog(q => put(grey.g, { o: Math.min(1, q * 1.6) * .62 }), m('frog2'), D - m('frog2'), lin);
+    // the three empty discs draw the eye back up, one after another
+    for (const [k, t] of [['water', .4], ['food', .9], ['shelter', 1.4]]) {
+      prog(q => put(d[k].g, { s: 1 + .06 * Math.sin(q * Math.PI) }), t, .6, lin);
+    }
+  }],
+
+  // 6. But the desert is not empty: the acacia has its own three here.
+  ['end', 'The right place for the acacia', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeDesert(world);
+    tw(world, { s: 1.05, y: -8 }, 0, D, lin);
+    const acacia = makeAcacia(world, 760, 690, { k: 1.12 });
+    put(acacia.soil, { o: 0 }); tw(acacia.soil, { o: 1 }, m('acacia') + .2, .8, lin);
+    put(acacia.roots, { o: 0 }); tw(acacia.roots, { o: 1 }, m('acacia') + .3, 1.2, lin);
+    put(acacia.water, { o: 0 }); tw(acacia.water, { o: 1 }, m('acacia') + 1.3, 1.0, lin);
+    // the water it reaches is deep under the sand, and it climbs back up the roots
+    for (let i = 0; i < 5; i++) {
+      const drop = mk('circle', { r: 6, fill: POND_D, stroke: '#5d818a', 'stroke-width': 1.6 }, world);
+      put(drop, { o: 0 });
+      prog(q => {
+        const t = q * D, u = ((t * .3 + i / 5) % 1);
+        const show = t > m('acacia') + 1.6 ? 1 : 0;
+        put(drop, { x: 760 + (i % 2 ? 18 : -18), y: 748 - u * 320, o: show * (1 - Math.max(0, u - .9) * 9) });
+      }, 0, D, lin);
+    }
+    const d = discRow(s);
+    for (const k of ['water', 'food', 'shelter']) { put(d[k].g, { o: 0, s: .8 }); }
+    [['water', m('acacia') + 2.4], ['food', m('acacia') + 3.0], ['shelter', m('acacia') + 3.6]].forEach(([k, t]) => {
+      tw(d[k].g, { o: 1, s: 1 }, t - .2, .4, back);
+      lightDisc(d[k], t);
+    });
+    const card = G(p, { o: 0 });
+    rect(card, 0, 0, 1600, 900, { fill: '#1b1713' });
+    T(card, 'GRADE 4 SCIENCE · LIVING ORGANISMS', { x: 120, y: 330, size: 34, fill: '#c8281e', font: SANS, weight: 600 });
+    T(card, '5 · The wrong place', { x: 120, y: 430, size: 84, fill: '#f4ecd9', font: SANS, weight: 600 });
+    T(card, 'Next: Counted in the schoolyard', { x: 120, y: 560, size: 40, fill: '#c9bfa6', font: SANS, weight: 500 });
+    tw(card, { o: 1 }, D - 3.0, .45, lin);
+  }],
+].map(shortsBeat);
+
+startShorts();
+</script>
+</body>
+</html>
