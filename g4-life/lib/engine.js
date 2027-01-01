@@ -353,7 +353,11 @@ const warnOnce = (key, msg) => { if (!warned.has(key)) { warned.add(key); consol
 // a tween key that is none of these does nothing: name it
 const isKey = k => 'xysrod'.includes(k) && k.length === 1 || /^[ac]_./.test(k);
 function st(e) { return e._st || (e._st = { x: 0, y: 0, s: 1, r: 0, o: 1 }); }
-function put(e, o) { Object.assign(st(e), o); render(e); return e; }
+// A put() whose key render never reads does nothing at all, silently: say so once, the way tw and fx do.
+function put(e, o) {
+  for (const k in o) if (!isKey(k)) warnOnce('key ' + k, `put in ${beatName()}: "${k}" is not a state key (x y s r o d, a_<attr>, c_<attr>), so it does nothing${k === 'opacity' ? ': use o' : ''}`);
+  Object.assign(st(e), o); render(e); return e;
+}
 // Unchanged transform/opacity are not rewritten: per-frame updates of still elements cost repaints (notably in Firefox).
 function render(e) {
   const s = e._st, tf = s.x || s.y || s.s !== 1 || s.r ? `translate(${s.x},${s.y}) rotate(${s.r}) scale(${s.s})` : null;
