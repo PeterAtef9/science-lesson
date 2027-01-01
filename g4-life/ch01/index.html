@@ -27,22 +27,57 @@ const SKY_C = '#f2e9d7', HAZE_C = '#e6d8bd', SOIL_C = '#dcc7a2', DEEP_C = '#cdb6
   INK_C = '#221d18', RED_C = '#c8281e', GREEN_C = '#3f7a4e', LEAF_C = '#4f9660', GREY_C = '#938c7f';
 
 /* ---------- the world ---------- */
+// One leaf: an asymmetric blade, a midrib that follows its curve, a few veins and a light edge, so it reads
+// as a leaf rather than a lens. Everything is drawn from w, so the three leaves differ only by their numbers.
+const LEAF_TONES = ['#4f9660', '#488c58', '#57a069'];
+function leafAt(parent, { x = 0, y = 0, r = 0, w = 140, flip = 1, tone = LEAF_C } = {}) {
+  const lg = G(parent, { x, y, r });
+  const tip = [flip * w, -w * .04];
+  const blade = `M0,0 C${flip * w * .26},${-w * .36} ${flip * w * .74},${-w * .34} ${tip[0]},${tip[1]}`
+              + ` C${flip * w * .76},${w * .18} ${flip * w * .32},${w * .24} 0,0 Z`;
+  path(lg, blade, { fill: tone, stroke: '#2f5c3a', 'stroke-width': 3 });
+  // the midrib, easing down from the base to the tip
+  path(lg, `M0,0 C${flip * w * .28},${-w * .09} ${flip * w * .68},${-w * .12} ${tip[0] * .93},${tip[1] - w * .01}`,
+       { stroke: '#2f5c3a', 'stroke-width': 2.6 }, { o: .6 });
+  // veins, shorter towards the tip
+  for (let i = 0; i < 3; i++) {
+    const u = .24 + i * .14, bx = flip * w * u, by = -w * (.05 + .05 * u);
+    // each vein runs up and in, ending well inside the blade
+    path(lg, `M${bx},${by} Q${bx + flip * w * .05},${-w * (.08 + .03 * i)} ${bx + flip * w * .09},${-w * (.11 + .03 * i)}`,
+         { stroke: '#2f5c3a', 'stroke-width': 1.5 }, { o: .22 });
+  }
+  // a light edge along the top, so the blade has a lit side
+  path(lg, `M${flip * w * .12},${-w * .1} C${flip * w * .4},${-w * .3} ${flip * w * .72},${-w * .29} ${flip * w * .9},${-w * .1}`,
+       { stroke: '#8fc39a', 'stroke-width': 2.4 }, { o: .3 });
+  return lg;
+}
+// The soil at its foot: a soft bed rather than a flat ellipse, with a darker lip and a scatter of grains.
+// The grains come from a fixed seed, so every frame and every export draws the same ground.
+function soilAt(g) {
+  let seed = 20250101;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  mk('ellipse', { cx: 0, cy: 11, rx: 118, ry: 37, fill: '#8a7050' }, g);
+  put(g.lastChild, { o: .08 });
+  mk('ellipse', { cx: 0, cy: 7, rx: 96, ry: 29, fill: '#ab8d62' }, g);
+  put(g.lastChild, { o: .45 });
+  path(g, `M-86,3 C-46,-13 46,-13 86,3 C46,16 -46,16 -86,3 Z`, { fill: '#ab8d62' }, { o: .92 });
+  path(g, `M-74,7 C-34,19 34,19 74,7`, { stroke: '#8a7050', 'stroke-width': 3.4 }, { o: .45 });
+  for (let i = 0; i < 15; i++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd());
+    const cx = Math.cos(a) * d * 74, cy = 2 + Math.sin(a) * d * 11;
+    mk('circle', { cx, cy, r: 1.3 + rnd() * 2.1, fill: rnd() > .45 ? '#8a7050' : '#c2a878' }, g);
+    put(g.lastChild, { o: .3 + rnd() * .4 });
+  }
+}
 function makePlant(parent, { h = 430 } = {}) {
   const g = G(parent, {});
-  // a soil mound at its foot, so it is planted and not pasted on
-  path(g, `M-46,2 q46,-26 92,0 q-46,12 -92,0 Z`, { fill: '#a98b60' }, { o: .9 });
+  soilAt(g);
   const stem = path(g, `M0,0 C-12,${-h * .34} 14,${-h * .68} 3,${-h}`, { stroke: GREEN_C, 'stroke-width': 15 });
   const leaves = [
     { x: -8, y: -h * .40, r: -30, w: 150, flip: -1 },
     { x: 8, y: -h * .66, r: 26, w: 132, flip: 1 },
     { x: 3, y: -h * .95, r: -6, w: 104, flip: -1 },
-  ].map(L => {
-    const lg = G(g, { x: L.x, y: L.y, r: L.r });
-    const d = `M0,0 C${L.flip * L.w * .42},${-L.w * .36} ${L.flip * L.w * .94},${-L.w * .12} ${L.flip * L.w},0 C${L.flip * L.w * .9},${L.w * .28} ${L.flip * L.w * .38},${L.w * .32} 0,0 Z`;
-    path(lg, d, { fill: LEAF_C, stroke: '#2f5c3a', 'stroke-width': 3 });
-    path(lg, `M0,0 Q${L.flip * L.w * .5},${-L.w * .06} ${L.flip * L.w * .88},${-L.w * .02}`, { stroke: '#2f5c3a', 'stroke-width': 2.5 }, { o: .55 });
-    return { g: lg, L };
-  });
+  ].map((L, i) => ({ g: leafAt(g, { ...L, tone: LEAF_TONES[i % LEAF_TONES.length] }), L }));
   return { g, stem, leaves, h };
 }
 function makeStone(parent, { w = 430, h = 250 } = {}) {
@@ -195,8 +230,8 @@ const BEATS = [
     // the camera gives it room as it grows, so its new top leaf stays in the frame
     tw(W.g, { x: 800 - PX * 1.20, y: 450 - (GY - 262) * 1.20, s: 1.20 }, m('grow') - .25, 1.3, io);
     tw(W.plant.g, { s: 1.42 }, m('grow'), 4.4, io);
-    const newLeaf = G(W.plant.g, { x: 3, y: -W.plant.h * .99, s: .15, r: -52 });
-    path(newLeaf, `M0,0 C30,-34 62,-10 64,4 C44,30 18,22 0,0 Z`, { fill: '#5aa06a', stroke: '#2f5c3a', 'stroke-width': 3 });
+    const newLeaf = leafAt(W.plant.g, { x: 3, y: -W.plant.h * .99, r: -52, w: 96, flip: 1, tone: '#5aa06a' });
+    put(newLeaf, { s: .15 });
     tw(newLeaf, { s: 1, r: 6 }, m('grow') + 2.4, 1.7, out);
     tickBadge(row[1], m('grow') + 3.2);
     tw(W.g, { x: 800 - SX * 1.44, y: 450 - (GY - 150) * 1.44, s: 1.22 }, m('nogrow'), .01, lin);
