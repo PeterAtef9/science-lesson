@@ -413,6 +413,8 @@ const BEATS = [
     put(bin.g, { o: 0, y: 20 }); tw(bin.g, { o: 1, y: 0 }, 6.1, .5, out);
     put(bin.sym, { o: .2 });
     bin.back.appendChild(lotus); bin.back.appendChild(papy);
+    tw(chL, { x: 1130 }, m('pair'), .85, io); tw(chP, { x: 1290 }, m('pair') + .12, .85, io);
+    tw(j1, { o: 0 }, m('pair'), .3, lin); tw(j2, { o: 0 }, m('pair') + .1, .3, lin);
     tw(lotus, { x: 1130, y: 600, r: -3, s: .92 }, m('pair'), .85, io);
     tw(papy, { x: 1290, y: 600, r: 3, s: .92 }, m('pair') + .12, .85, io);
     tw(bin.sym, { o: 1 }, 7.4, .5, back);
