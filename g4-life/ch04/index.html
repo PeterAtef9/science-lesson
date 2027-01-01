@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade 4 Science · 4 · The home that gives three things</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<!-- Episode 4 of the living-organism series: landscape 1600 x 900 for a classroom projector. A habitat is the place, and
+     what a habitat gives is three things: water, food, shelter. Those three are drawn once as symbols and then never
+     leave the frame, so a pupil can count them off the screen while the voice counts them. The tree, the pond and the
+     nest each show where the three come from. Every shape is drawn in code; no words are set in the picture. -->
+<script src="../lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="../img/art.js"></script>
+<script src="../lib/icons.js"></script>
+<script src="../lib/shorts.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 4, title: 'The home that gives three things', minutes: 1, language: 'en', next: '../ch05/' };
+
+const vis = (e, on) => { e.style.display = on ? '' : 'none'; };
+const PAPER = '#f2e9d7', PAPER_L = '#fbf6ea', INK_C = '#221d18', STEEL_C = '#8a7d68', STEEL_D = '#6b6153',
+  SKY_C = '#e9e2cf', HAZE_C = '#ded4bb', GRASS_C = '#cdd3a8', GRASS_D = '#b7c091', SOIL_C = '#cbb08a',
+  SOIL_D = '#b2956f', BARK_C = '#a08464', BARK_D = '#7d6448', LEAF_C = '#5f9b5f', LEAF_D = '#3f7a4e',
+  POND_C = '#a9c6cc', POND_D = '#7fa6b0', WATER_L = '#dceced', RIM_C = '#c3b596', GREEN_C = '#3f7a4e',
+  GOLD_C = '#d8a13a', RED_C = '#c8281e', STONE_C = '#b6ab95', BROWN_C = '#8a6a4a';
+const HORIZON = 430, GROUND = 700, POND_X = 1160, POND_Y = 726, TREE_X = 420;
+let UIDH = 0;
+
+/* ---------- the three things a habitat gives, drawn once and kept on the screen ---------- */
+const SYM = {
+  water(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x},${y - 30 * s} C${x + 20 * s},${y - 6 * s} ${x + 22 * s},${y + 18 * s} ${x},${y + 26 * s} C${x - 22 * s},${y + 18 * s} ${x - 20 * s},${y - 6 * s} ${x},${y - 30 * s} Z`,
+         { fill: POND_D, stroke: '#5d818a', 'stroke-width': 2.6 });
+    path(g, `M${x - 7 * s},${y + 6 * s} C${x - 12 * s},${y + 14 * s} ${x - 6 * s},${y + 20 * s} ${x + 2 * s},${y + 20 * s}`,
+         { stroke: WATER_L, 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round' }, { o: .85 });
+  },
+  food(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x},${y - 26 * s} C${x + 26 * s},${y - 14 * s} ${x + 22 * s},${y + 14 * s} ${x},${y + 26 * s} C${x - 22 * s},${y + 14 * s} ${x - 26 * s},${y - 14 * s} ${x},${y - 26 * s} Z`,
+         { fill: LEAF_C, stroke: '#33653f', 'stroke-width': 2.6 });
+    path(g, `M${x},${y + 24 * s} L${x},${y - 22 * s}`, { stroke: '#2b5a36', 'stroke-width': 2.6 }, { o: .8 });
+  },
+  shelter(g, x, y, r = 46) {
+    const s = r / 46;
+    path(g, `M${x - 30 * s},${y + 2 * s} L${x},${y - 26 * s} L${x + 30 * s},${y + 2 * s}`, { stroke: BARK_D, 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    rect(g, x - 22 * s, y + 2 * s, 44 * s, 24 * s, { fill: '#d8c9a9', stroke: BARK_D, 'stroke-width': 3, rx: 3 });
+    rect(g, x - 6 * s, y + 12 * s, 12 * s, 14 * s, { fill: BARK_D, rx: 2 });
+  },
+};
+// the row that stays: three discs, the first two drawn before the beat that brings them in
+function makeHud(parent, y = 108, x0 = 664, gap = 136, r = 46) {
+  const g = G(parent, {});
+  const disc = (i, kind) => {
+    const d = G(g, { x: x0 + i * gap, y, o: 0, s: .7 });
+    mk('circle', { r, fill: '#fbf6ea', stroke: '#cdbf9f', 'stroke-width': 3 }, d);
+    SYM[kind](d, 0, 0, r * .78);
+    const ring = mk('circle', { r: r + 9, fill: 'none', stroke: GREEN_C, 'stroke-width': 4 }, d);
+    put(ring, { o: 0 });
+    return { d, ring, r };
+  };
+  return { g, water: disc(0, 'water'), food: disc(1, 'food'), shelter: disc(2, 'shelter') };
+}
+// a symbol lights as it is named: the disc brightens, and a green ring snaps round it
+function light(item, t) {
+  tw(item.d, { o: 1, s: 1 }, t, .3, back);
+  put(item.ring, { o: 0, s: 1.5 });
+  tw(item.ring, { o: .9, s: 1 }, t + .05, .3, out);
+  tw(item.ring, { o: 0 }, t + .75, .5, lin);
+}
+const dim = (item, t) => tw(item.d, { o: .42 }, t, .3, lin);
+
+/* ---------- the place ---------- */
+// the sky, the far hills, the field and the soil under it: one landscape, drawn from the same few colours
+function makeGround(parent, { wide = 0 } = {}) {
+  const g = G(parent, {});
+  rect(g, -700, -700, 3000, 1900, { fill: SKY_C });
+  mk('circle', { cx: 1400, cy: 150, r: 78, fill: '#faf2da' }, g);
+  mk('circle', { cx: 1400, cy: 150, r: 128, fill: '#faf2da', opacity: .4 }, g);
+  path(g, `M-700,${HORIZON} C-300,${HORIZON - 60} 120,${HORIZON + 6} 560,${HORIZON - 40} C1000,${HORIZON - 86} 1400,${HORIZON - 4} 2300,${HORIZON - 56} L2300,1400 L-700,1400 Z`, { fill: HAZE_C });
+  rect(g, -700, HORIZON + 34, 3000, GROUND - HORIZON - 34, { fill: GRASS_C });
+  rect(g, -700, GROUND, 3000, 260, { fill: SOIL_C });
+  path(g, `M-700,${GROUND} L2300,${GROUND}`, { stroke: GRASS_D, 'stroke-width': 5 }, { o: .8 });
+  // a few grass tufts on the field
+  let seed = 4711;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  for (let i = 0; i < 26; i++) {
+    const x = -640 + i * 116 + rnd() * 50, y = GROUND - 6 - rnd() * 130, h = 10 + rnd() * 16;
+    path(g, `M${x},${y} q-4,${-h * .6} -8,${-h}`, { stroke: GRASS_D, 'stroke-width': 2.6 }, { o: .55 });
+    path(g, `M${x + 4},${y} q4,${-h * .6} 8,${-h}`, { stroke: GRASS_D, 'stroke-width': 2.6 }, { o: .45 });
+  }
+  return g;
+}
+// one tree: a trunk that forks, a canopy of three crowns, roots that reach down into the soil, a nest in the fork
+function makeTree(parent, x, base, { k = 1 } = {}) {
+  const g = G(parent, { x, y: base, s: k });
+  const roots = G(g, {});
+  path(roots, 'M0,4 C-18,30 -46,44 -74,58', { stroke: BARK_D, 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }, { o: .9 });
+  path(roots, 'M0,4 C18,30 48,46 76,60', { stroke: BARK_D, 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }, { o: .9 });
+  path(roots, 'M0,6 C-2,34 -8,52 -18,74', { stroke: BARK_D, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  path(roots, 'M0,6 C6,32 14,50 26,72', { stroke: BARK_D, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' }, { o: .8 });
+  // the trunk and two branches
+  path(g, 'M-16,0 C-12,-70 -10,-130 -8,-186 L8,-186 C10,-130 12,-70 16,0 Z', { fill: BARK_C, stroke: BARK_D, 'stroke-width': 3.4, 'stroke-linejoin': 'round' });
+  path(g, 'M-6,-140 C-30,-176 -56,-196 -86,-212', { stroke: BARK_C, 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M6,-150 C30,-186 56,-204 88,-220', { stroke: BARK_C, 'stroke-width': 13, fill: 'none', 'stroke-linecap': 'round' });
+  path(g, 'M0,-186 L0,-214', { stroke: BARK_C, 'stroke-width': 11, 'stroke-linecap': 'round' });
+  // the canopy: three crowns, the middle one over the fork
+  const crown = (cx, cy, rx, ry, fill) => mk('ellipse', { cx, cy, rx, ry, fill, stroke: LEAF_D, 'stroke-width': 2.4 }, g);
+  crown(-78, -232, 96, 66, LEAF_D);
+  crown(84, -240, 100, 70, LEAF_C);
+  crown(0, -290, 124, 84, LEAF_C);
+  crown(-30, -300, 84, 56, '#6fae6a');
+  // the nest, in the fork where the two branches meet
+  const nest = G(g, { x: 8, y: -196 });
+  path(nest, 'M-34,0 C-34,-20 -16,-28 0,-28 C16,-28 34,-20 34,0 C34,12 -34,12 -34,0 Z', { fill: '#c9a86e', stroke: '#8f7143', 'stroke-width': 2.6 });
+  for (let i = 0; i < 5; i++) path(nest, `M${-30 + i * 6},${-14 + i * 2} q${12 + i * 3},${-8} ${26 + i * 4},0`, { stroke: '#8f7143', 'stroke-width': 1.8 }, { o: .5 });
+  return { g, roots, nest };
+}
+// the pond: a sheet of water in the field, a lighter line on it, reeds and stones at the edge
+function makePond(parent, x, y, { rx = 330, ry = 96 } = {}) {
+  const g = G(parent, { x, y });
+  mk('ellipse', { rx: rx + 14, ry: ry + 12, fill: '#c4c9a0' }, g);
+  mk('ellipse', { rx, ry, fill: POND_C, stroke: POND_D, 'stroke-width': 3 }, g);
+  const line = mk('ellipse', { rx: rx * .82, ry: ry * .74, fill: 'none', stroke: WATER_L, 'stroke-width': 5 }, g);
+  put(line, { o: .8 });
+  // reeds at the far edge and a stone or two
+  for (let i = 0; i < 7; i++) {
+    const a = -2.5 + i * .35, px = Math.cos(a) * rx * .96, py = Math.sin(a) * ry * .8;
+    path(g, `M${px},${py} q-6,-26 -2,-46`, { stroke: '#8fae6f', 'stroke-width': 3.2 }, { o: .85 });
+    path(g, `M${px + 8},${py} q6,-22 2,-40`, { stroke: '#6f8f55', 'stroke-width': 3 }, { o: .7 });
+  }
+  mk('ellipse', { cx: -rx * .72, cy: ry * .74, rx: 26, ry: 12, fill: STONE_C, stroke: '#9a8f79', 'stroke-width': 2 }, g);
+  mk('ellipse', { cx: rx * .78, cy: ry * .7, rx: 20, ry: 9, fill: STONE_C, stroke: '#9a8f79', 'stroke-width': 2 }, g);
+  return { g, line };
+}
+function makeFrog(parent, { k = 1 } = {}) {
+  const g = G(parent, { s: k });
+  path(g, 'M-36,30 q-15,9 -22,22', { stroke: '#547a37', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M36,30 q15,9 22,22', { stroke: '#547a37', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M-18,38 q-7,12 -4,20', { stroke: '#547a37', 'stroke-width': 7, 'stroke-linecap': 'round' });
+  path(g, 'M18,38 q7,12 4,20', { stroke: '#547a37', 'stroke-width': 7, 'stroke-linecap': 'round' });
+  mk('ellipse', { cx: 0, cy: 12, rx: 38, ry: 28, fill: '#7fae5a', stroke: '#547a37', 'stroke-width': 2.6 }, g);
+  for (const x of [-17, 17]) {
+    mk('circle', { cx: x, cy: -18, r: 13, fill: '#8fbe66', stroke: '#547a37', 'stroke-width': 2.6 }, g);
+    mk('circle', { cx: x, cy: -20, r: 5.5, fill: INK_C }, g);
+    mk('circle', { cx: x + 1.8, cy: -21.8, r: 1.8, fill: '#ffffff' }, g);
+  }
+  path(g, 'M-22,10 q22,16 44,0', { stroke: '#3f5c2b', 'stroke-width': 3 });
+  return { g };
+}
+// a small bird: body, head, beak, wing, tail
+function makeBird(parent, { k = 1 } = {}) {
+  const g = G(parent, { s: k });
+  mk('ellipse', { cx: 0, cy: 0, rx: 26, ry: 18, fill: '#6f7f95', stroke: '#4c5a6d', 'stroke-width': 2.4 }, g);
+  mk('circle', { cx: 22, cy: -12, r: 12, fill: '#7d8ea6', stroke: '#4c5a6d', 'stroke-width': 2.2 }, g);
+  path(g, 'M33,-14 L46,-9 L33,-6 Z', { fill: GOLD_C, stroke: '#a87c1e', 'stroke-width': 1.8 });
+  mk('circle', { cx: 26, cy: -15, r: 2.6, fill: INK_C }, g);
+  path(g, 'M-2,-6 C10,-16 22,-8 16,2 C6,10 -2,4 -2,-6 Z', { fill: '#5c6b80', stroke: '#4c5a6d', 'stroke-width': 2 }, { o: .95 });
+  path(g, 'M-24,0 L-44,-10 L-40,6 Z', { fill: '#5c6b80', stroke: '#4c5a6d', 'stroke-width': 2 });
+  return { g };
+}
+function makeInsect(parent, { k = 1 } = {}) {
+  const g = G(parent, { s: k });
+  mk('ellipse', { cx: 0, cy: 0, rx: 7, ry: 5, fill: '#3b2f1e' }, g);
+  mk('ellipse', { cx: -2, cy: -6, rx: 6, ry: 4, fill: '#e8f1f5', stroke: '#a9bcc6', 'stroke-width': 1.4 }, g).setAttribute('transform', 'rotate(-20 -2 -6)');
+  mk('ellipse', { cx: 4, cy: -6, rx: 6, ry: 4, fill: '#e8f1f5', stroke: '#a9bcc6', 'stroke-width': 1.4 }, g).setAttribute('transform', 'rotate(16 4 -6)');
+  return { g };
+}
+// a heron's shadow, crossing the pond: the shape that makes a frog hide
+function makeHeron(parent) {
+  const g = G(parent, { o: 0 });
+  const sh = '#3a3a3a';
+  path(g, 'M-46,6 C-24,-14 24,-20 62,-4 C74,2 76,14 62,18 C30,26 -14,24 -40,16 C-54,11 -56,8 -46,6 Z', { fill: sh }, { o: .3 });
+  // the neck goes up and over, the head and the long beak at the end of it
+  path(g, 'M56,-6 C86,-22 96,-52 84,-78 C78,-92 96,-98 106,-90 C120,-80 112,-56 104,-40 C96,-24 82,-6 70,4 Z', { fill: sh }, { o: .3 });
+  path(g, 'M100,-92 L146,-104 L104,-80 Z', { fill: sh }, { o: .3 });
+  path(g, 'M-30,18 L-34,64 M10,20 L14,66', { stroke: sh, 'stroke-width': 5, 'stroke-linecap': 'round' }, { o: .3 });
+  path(g, 'M-46,10 L-84,4 L-72,20 Z', { fill: sh }, { o: .3 });
+  return g;
+}
+
+/* ---------- the beats ---------- */
+const BEATS = [
+  // 1. Every living thing lives somewhere: a tree, a pond, a nest, and the place itself.
+  ['ask', 'Somewhere', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    const pond = makePond(world, POND_X, POND_Y);
+    const tree = makeTree(world, TREE_X, GROUND + 40, { k: 1.16 });
+    tw(world, { s: 1.05, x: -30 }, 0, D, lin);
+    // the water moves all the time, so the frame is never still
+    prog(q => put(pond.line, { o: .55 + .3 * Math.abs(Math.sin(q * D * 1.6)) }), 0, D, lin);
+    // "a tree": its crown swells, its roots show under the soil
+    prog(q => put(tree.g, { s: 1.16 + .02 * Math.sin(q * Math.PI) }), m('tree'), .9, io);
+    tw(tree.roots, { o: 1 }, m('tree'), .6, lin);
+    // "a frog lives in a pond": rings cross the water
+    for (let i = 0; i < 3; i++) {
+      const ring = mk('ellipse', { rx: 24, ry: 8, fill: 'none', stroke: WATER_L, 'stroke-width': 4 }, world);
+      put(ring, { x: POND_X - 40, y: POND_Y + 6, o: 0 });
+      prog(q => put(ring, { c_rx: 24 + 150 * q, c_ry: 8 + 42 * q, o: (1 - q) * .8 }), m('pond') + i * .5, 1.7, lin);
+    }
+    const frog = makeFrog(world, { k: .8 });
+    put(frog.g, { x: POND_X - 40, y: POND_Y - 40, o: 0 });
+    tw(frog.g, { o: 1, y: POND_Y - 52 }, m('pond') + .3, .5, back);
+    prog(q => put(frog.g, { y: POND_Y - 52 + Math.sin(q * D * 2.2) * 4 }), m('pond') + .9, D - m('pond') - .9, lin);
+    // "a bird builds a nest": the nest bobs and the bird lands on it
+    tw(tree.nest, { s: 1.14 }, m('nest'), .5, back);
+    const bird = makeBird(world, { k: .82 });
+    put(bird.g, { x: TREE_X + 250, y: 120, o: 0 });
+    tw(bird.g, { x: TREE_X + 20, y: GROUND + 40 - 196 * 1.16, o: 1 }, m('nest') + .2, 1.3, io);
+    // "the place where a living thing lives is called its habitat": the whole place is drawn round
+    const box = path(world, 'M120,140 L1500,140 L1500,820 L120,820 Z', { stroke: '#a89a7d', 'stroke-width': 5, 'stroke-dasharray': '16 13' }, { d: 0 });
+    tw(box, { d: 1 }, 8.5, 1.6, io);
+    tw(box, { o: .5 }, 10.4, .8, lin);
+  }],
+
+  // 2. A habitat has to give three things: water, food, shelter.
+  ['three', 'Three things', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    makePond(world, POND_X, POND_Y);
+    makeTree(world, TREE_X, GROUND + 40, { k: 1.16 });
+    const veil = rect(world, -700, -700, 3000, 1900, { fill: PAPER });
+    put(veil, { o: 0 }); tw(veil, { o: .58 }, 0, 1.1, lin);
+    tw(world, { s: 1.06 }, 0, D, lin);
+    const hud = makeHud(s);
+    // one, two, three: each disc comes in on its word and a green ring snaps round it
+    const items = [[hud.water, m('w')], [hud.food, m('f')], [hud.shelter, m('s')]];
+    for (const [it, t] of items) {
+      put(it.d, { y: 108 - 26 });
+      tw(it.d, { o: 1, s: 1, y: 108 }, t, .4, back);
+      const ring = mk('circle', { r: it.r + 9, fill: 'none', stroke: GREEN_C, 'stroke-width': 4 }, it.d);
+      put(ring, { o: 0, s: 1.6 });
+      tw(ring, { o: .9, s: 1 }, t + .1, .3, out);
+      tw(ring, { o: 0 }, t + .8, .5, lin);
+    }
+    // and then all three together, evenly lit, so they can be counted
+    prog(q => {
+      const t = q * D;
+      if (t > 5.6) for (const [it] of items) put(it.d, { s: 1 + .05 * Math.sin(t * 3 + it.r) });
+    }, 0, D, lin);
+  }],
+
+  // 3. One tree gives all three: water up the roots, food in the leaves, shelter in the branches.
+  ['tree', 'One tree', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    tw(world, { x: -140, s: 1.5 }, 0, D, lin);
+    const tree = makeTree(world, TREE_X + 130, GROUND + 60, { k: 1.5 });
+    const hud = makeHud(s);
+    for (const it of [hud.water, hud.food, hud.shelter]) put(it.d, { o: .42, s: 1 });
+    // water: droplets climb the trunk from the roots to the leaves
+    const drops = [];
+    for (let i = 0; i < 7; i++) {
+      const d = mk('circle', { r: 5.4, fill: POND_D, stroke: '#5d818a', 'stroke-width': 1.6 }, world);
+      put(d, { o: 0 }); drops.push({ d, ph: i / 7 });
+    }
+    prog(q => {
+      const t = q * D;
+      for (const { d, ph } of drops) {
+        const u = ((t * .28 + ph) % 1);
+        const show = t > m('tree2') ? Math.min(1, (t - m('tree2')) * 2) : 0;
+        put(d, { x: TREE_X + 130 + Math.sin(u * 6) * 5, y: GROUND + 20 - u * 470, o: show * (1 - Math.max(0, u - .92) * 8) });
+      }
+    }, 0, D, lin);
+    light(hud.water, m('tree2') + .1);
+    dim(hud.water, m('tree2') + 2.6);
+    // food: the sun's rays reach the leaves and the leaves brighten
+    const sun = mk('circle', { cx: 1180, cy: 130, r: 96, fill: '#fff3cf' }, world);
+    put(sun, { o: 0 });
+    tw(sun, { o: .9 }, 4.2, .6, lin);
+    for (let i = 0; i < 6; i++) {
+      const ray = path(world, `M1180,130 L${520 + i * 60},${300}`, { stroke: '#e8d49a', 'stroke-width': 4, 'stroke-dasharray': '12 12' }, { d: 0 });
+      tw(ray, { d: 1 }, 4.3 + i * .1, .8, out);
+      tw(ray, { o: 0 }, 6.2 + i * .1, .8, lin);
+    }
+    light(hud.food, 4.4); dim(hud.food, 6.6);
+    // shelter: the branches close over the nest, and a bird and insects settle in
+    const bird = makeBird(world, { k: .9 });
+    put(bird.g, { x: TREE_X + 190, y: 250, o: 0 });
+    tw(bird.g, { x: TREE_X + 148, y: 400, o: 1 }, 7.2, 1.1, io);
+    for (let i = 0; i < 4; i++) {
+      const bug = makeInsect(world, { k: 1.7 });
+      put(bug.g, { x: 330 + i * 78, y: 300 + i * 30, o: 0 });
+      tw(bug.g, { o: 1 }, 7.6 + i * .12, .4, lin);
+      prog(q => put(bug.g, { x: 330 + i * 78 + Math.sin(q * D * 1.6 + i) * 20, y: 300 + i * 30 + Math.cos(q * D * 1.4 + i) * 14 }), 0, D, lin);
+    }
+    light(hud.shelter, 7.4);
+  }],
+
+  // 4. The pond gives all three, and the frog takes them: water through its skin, insects, the mud.
+  ['frog', 'The pond', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    tw(world, { s: 1.2, x: 800 - POND_X * 1.2, y: 548 - POND_Y * 1.2 }, 0, D, lin);
+    const pond = makePond(world, POND_X, POND_Y, { rx: 420, ry: 120 });
+    const hud = makeHud(s);
+    for (const it of [hud.water, hud.food, hud.shelter]) put(it.d, { o: .42, s: 1 });
+    const frog = makeFrog(world, { k: 1.15 });
+    put(frog.g, { x: POND_X - 60, y: POND_Y - 70, o: 0 });
+    tw(frog.g, { o: 1, y: POND_Y - 84 }, m('frog2'), .5, back);
+    prog(q => put(frog.g, { y: POND_Y - 84 + Math.sin(q * D * 1.9) * 6 }), m('frog2') + .6, D - m('frog2') - .6, lin);
+    // water: the skin drinks, so rings close inward on the frog's back
+    for (let i = 0; i < 3; i++) {
+      const ring = mk('ellipse', { rx: 46, ry: 16, fill: 'none', stroke: POND_D, 'stroke-width': 3 }, world);
+      put(ring, { x: POND_X - 60, y: POND_Y - 44, o: 0 });
+      prog(q => put(ring, { c_rx: 46 - 34 * q, c_ry: 16 - 12 * q, o: (1 - q) * .9 }), m('frog2') + .4 + i * .5, 1.2, lin);
+    }
+    light(hud.water, m('frog2') + .2); dim(hud.water, 3.6);
+    // food: an insect comes in and the tongue takes it
+    const bug = makeInsect(world, { k: 1.2 });
+    put(bug.g, { x: POND_X + 190, y: POND_Y - 170, o: 0 });
+    tw(bug.g, { o: 1 }, 3.6, .3, lin);
+    tw(bug.g, { x: POND_X - 20, y: POND_Y - 96 }, 3.9, 1.1, io);
+    const tongue = path(world, 'M0,0 L0,0', { stroke: '#c8577a', 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 });
+    put(tongue, { x: POND_X - 60, y: POND_Y - 96 });
+    tw(tongue, { d: 1 }, 5.0, .18, out);
+    tw(tongue, { d: 0 }, 5.3, .2, lin);
+    tw(bug.g, { o: 0, s: 0 }, 5.25, .2, lin);
+    light(hud.food, 4.9); dim(hud.food, 6.2);
+    // shelter: the heron's shadow crosses and the frog sinks into the mud
+    const heron = makeHeron(world);
+    put(heron, { x: -200, y: POND_Y - 44 });
+    tw(heron, { o: 1 }, 6.4, .4, lin);
+    tw(heron, { x: 1500 }, 6.4, 2.6, lin);
+    tw(heron, { o: 0 }, 8.9, .5, lin);
+    tw(frog.g, { y: POND_Y - 6, o: .55 }, 7.0, .9, io);
+    light(hud.shelter, 6.6);
+    const ripples = mk('ellipse', { rx: 30, ry: 10, fill: 'none', stroke: WATER_L, 'stroke-width': 4 }, world);
+    put(ripples, { x: POND_X - 60, y: POND_Y - 24, o: 0 });
+    prog(q => put(ripples, { c_rx: 30 + 120 * q, c_ry: 10 + 34 * q, o: (1 - q) * .85 }), 7.4, 1.6, lin);
+  }],
+
+  // 5. The nest is not the whole habitat: the bird's home is as wide as the space it travels.
+  ['bird', 'As wide as it travels', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    const world = G(s, {});
+    makeGround(world);
+    const pond = makePond(world, POND_X, POND_Y);
+    const tree = makeTree(world, TREE_X, GROUND + 40, { k: 1.16 });
+    tw(world, { s: 1.04, x: -20 }, 0, D, lin);
+    prog(q => put(pond.line, { o: .5 + .3 * Math.abs(Math.sin(q * D * 1.5)) }), 0, D, lin);
+    const hud = makeHud(s);
+    for (const it of [hud.water, hud.food, hud.shelter]) put(it.d, { o: .42, s: 1 });
+    const bird = makeBird(world, { k: .9 });
+    put(bird.g, { x: TREE_X + 20, y: GROUND + 40 - 196 * 1.16 - 22, o: 0 });
+    tw(bird.g, { o: 1 }, m('nest2'), .4, lin);
+    light(hud.shelter, m('nest2') + .1);
+    // the leaves where the insects are, and the insects in them
+    for (let i = 0; i < 3; i++) {
+      const bug = makeInsect(world, { k: 1 });
+      put(bug.g, { x: 620 + i * 70, y: 250 + i * 26, o: 0 });
+      tw(bug.g, { o: 1 }, 2.6 + i * .2, .35, lin);
+      prog(q => put(bug.g, { x: 620 + i * 70 + Math.sin(q * D * 1.5 + i) * 22, y: 250 + i * 26 + Math.cos(q * D * 1.3 + i) * 14 }), 0, D, lin);
+    }
+    light(hud.food, 2.6);
+    light(hud.water, 4.6);
+    // the space the bird travels: one line from the nest to the leaves, one to the water, then round the two
+    const toFood = path(world, `M${TREE_X + 60},${250} C560,180 640,200 700,240`, { stroke: GREEN_C, 'stroke-width': 4, 'stroke-dasharray': '12 10' }, { d: 0 });
+    const toWater = path(world, `M${TREE_X + 80},${330} C700,520 900,640 ${POND_X - 180},${POND_Y - 60}`, { stroke: POND_D, 'stroke-width': 4, 'stroke-dasharray': '12 10' }, { d: 0 });
+    tw(toFood, { d: 1 }, 3.0, .9, out);
+    tw(toWater, { d: 1 }, 4.7, 1.1, out);
+    const home = path(world, 'M200,180 L1500,180 L1500,840 L200,840 Z',
+      { stroke: '#a89a7d', 'stroke-width': 5, 'stroke-dasharray': '16 13', fill: 'none' }, { d: 0 });
+    tw(home, { d: 1 }, 6.4, 1.8, io);
+    tw(home, { o: .55 }, 8.4, .6, lin);
+    // and the bird flies the space it needs
+    tw(bird.g, { x: 690, y: 230 }, 6.6, 1.4, io);
+    tw(bird.g, { x: POND_X - 120, y: POND_Y - 120 }, 8.0, 1.4, io);
+  }],
+
+  // 6. Count them: water, food, shelter, all three, and the place becomes a home.
+  ['end', 'Count them', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const big = (kind, x) => {
+      const g = G(s, { x, y: 400, o: 0, s: .8 });
+      mk('circle', { r: 110, fill: PAPER_L, stroke: '#cdbf9f', 'stroke-width': 4 }, g);
+      SYM[kind](g, 0, 0, 84);
+      const dot = mk('circle', { cx: 0, cy: 172, r: 13, fill: GREEN_C }, g);
+      put(dot, { o: 0, s: 0 });
+      return { g, dot };
+    };
+    const items = [[big('water', 560), m('c1')], [big('food', 800), m('c2')], [big('shelter', 1040), m('c3')]];
+    for (const [it, t] of items) {
+      tw(it.g, { o: 1, s: 1 }, t - .25, .45, back);
+      tw(it.dot, { o: 1, s: 1 }, t + .05, .25, back);
+    }
+    // all three at once: one green ring round each, then one ring round all of them
+    const all = rect(s, 420, 250, 760, 300, { fill: 'none', stroke: GREEN_C, 'stroke-width': 5, rx: 24, 'stroke-dasharray': '18 14' });
+    put(all, { o: 0 });
+    tw(all, { o: .85 }, m('end') + .1, .5, lin);
+    for (const [it, t] of items) prog(q => put(it.g, { s: 1 + .04 * Math.sin(q * Math.PI) }), m('end') + .1, .7, lin);
+    const card = G(p, { o: 0 });
+    rect(card, 0, 0, 1600, 900, { fill: '#1b1713' });
+    T(card, 'GRADE 4 SCIENCE · LIVING ORGANISMS', { x: 120, y: 330, size: 34, fill: '#c8281e', font: SANS, weight: 600 });
+    T(card, '4 · The home that gives three things', { x: 120, y: 430, size: 84, fill: '#f4ecd9', font: SANS, weight: 600 });
+    T(card, 'Next: The wrong place', { x: 120, y: 560, size: 40, fill: '#c9bfa6', font: SANS, weight: 500 });
+    tw(card, { o: 1 }, D - 3.0, .45, lin);
+  }],
+].map(shortsBeat);
+
+startShorts();
+</script>
+</body>
+</html>
