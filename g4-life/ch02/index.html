@@ -9,9 +9,9 @@
 <link rel="expect" href="#bar" blocking="render">
 </head>
 <body>
-<!-- Episode 2 of the living-organism series: landscape 1600 x 900 for a classroom projector. A river, the air over it,
-     the same three tests from episode 1, and one fish in the water to show what alive looks like beside moving water.
-     Every shape is drawn in code. -->
+<!-- Episode 2 of the living-organism series: landscape 1600 x 900 for a classroom projector. A river cut into its banks,
+     reeds and stones at the waterline, the same three tests from episode 1, and one fish in the water to show what alive
+     looks like beside moving water. Every shape is drawn in code. -->
 <script src="../lib/engine.js"></script>
 <script src="audio/en/timings.js"></script>
 <script src="../img/art.js"></script>
@@ -22,56 +22,101 @@
 const CHAPTER = { number: 2, title: 'Water moves, air moves', minutes: 1, language: 'en', next: '../ch03/' };
 
 const vis = (e, on) => { e.style.display = on ? '' : 'none'; };   // the engine poses by attribute, so this is enough
-const SKY_C = '#f2e9d7', HAZE_C = '#e7dcc2', BANK_C = '#dcc7a2', DEEP_C = '#cdb691',
-  WATER_C = '#a9c6cc', WATER_D = '#8db0b8', WATER_L = '#d3e6e7',
+const SKY_C = '#f2e9d7', HAZE_C = '#e7dcc2', BANK_C = '#d9c39c', BANK_D = '#c9b189', DEEP_C = '#bda37c',
+  WATER_C = '#a9c6cc', WATER_D = '#7fa6b0', WATER_L = '#dceced', REED_C = '#8fae6f', REED_D = '#6f8f55',
   INK_C = '#221d18', RED_C = '#c8281e', GREEN_C = '#3f7a4e', LEAF_C = '#4f9660', GREY_C = '#938c7f';
-const GY = 600;            // the middle of the river, in the world
-const SUN = [1290, 170];   // where the sun sits
+const HORIZON = 468;         // where the far bank meets the sky
+const WATER_TOP = 548;       // the waterline on level ground
+const DEPTH = 176;           // how deep the channel runs
+const SUN = [1290, 168];
+// A scene's waterline falls away to the right when the ground slopes, so the banks carry the slope and not the surface.
+const yAt = (x, slope, base) => base + slope * (x / 1600);
+const XS = [-700, -140, 420, 980, 1540, 2300];
 
 /* ---------- the world ---------- */
-// The river: a band of water across the frame with streaks that run along it. It can be tipped (the ground slopes)
-// and it can be laid flat (the ground is level), which is the whole of the second beat.
-function makeRiver(parent, { tilt = 0, speed = 1, width = 150 } = {}) {
-  const g = G(parent, { x: 0, y: GY, r: tilt });
-  const hw = width / 2;
-  path(g, `M-700,${-hw} L2300,${-hw} L2300,${hw} L-700,${hw} Z`, { fill: WATER_C });
-  path(g, `M-700,${-hw} L2300,${-hw}`, { stroke: WATER_L, 'stroke-width': 6 }, { o: .9 });
-  path(g, `M-700,${hw} L2300,${hw}`, { stroke: WATER_D, 'stroke-width': 8 }, { o: .8 });
-  let seed = 4711;
+// One stretch of river: sky, far hills, a far bank that falls to the waterline, the channel itself, and the near bank
+// below it, with reeds and stones along both edges.
+function makeScene(parent, { slope = 0, reeds = true } = {}) {
+  const g = G(parent, {});
+  rect(g, -700, -700, 3000, 1900, { fill: SKY_C });
+  mk('circle', { cx: SUN[0], cy: SUN[1], r: 92, fill: '#f9f1da' }, g);
+  mk('circle', { cx: SUN[0], cy: SUN[1], r: 150, fill: '#f9f1da', opacity: .4 }, g);
+  path(g, `M-700,${HORIZON} C-260,${HORIZON - 74} 200,${HORIZON + 8} 640,${HORIZON - 48}`
+        + ` C1080,${HORIZON - 104} 1500,${HORIZON - 8} 2300,${HORIZON - 66} L2300,1400 L-700,1400 Z`, { fill: HAZE_C });
+
+  const top = XS.map(x => yAt(x, slope, WATER_TOP));
+  const bot = top.map(y => y + DEPTH);
+  const line = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
+
+  // the far bank: a strip of ground from the horizon down to the water, widening as it falls away
+  path(g, `M-700,${HORIZON} L-700,${top[0]} ` + XS.slice(1).map((x, i) => `L${x},${top[i + 1]}`).join(' ')
+       + ` L2300,${HORIZON} Z`, { fill: BANK_C });
+  // the channel: water from the top line to the bottom line
+  // one continuous outline: along the waterline, down the far side, back along the bed, closed
+  path(g, line(XS.map((x, i) => [x, top[i]])) + ' ' + XS.map((x, i) => [x, bot[i]]).reverse()
+        .map(([x, y]) => `L${x},${y}`).join(' ') + ' Z', { fill: WATER_C });
+  // a lighter line where the water meets the air, and a deeper shade along the bed
+  path(g, line(XS.map((x, i) => [x, top[i]])), { stroke: WATER_L, 'stroke-width': 8 }, { o: .95 });
+  path(g, line(XS.map((x, i) => [x, bot[i]])), { stroke: WATER_D, 'stroke-width': 10 }, { o: .5 });
+  // the near bank, below the water
+  path(g, `M-700,${bot[0]} ` + XS.slice(1).map((x, i) => `L${x},${bot[i + 1]}`).join(' ') + ` L2300,1400 L-700,1400 Z`, { fill: BANK_C });
+  path(g, `M-700,${bot[0] + 26} ` + XS.slice(1).map((x, i) => `L${x},${bot[i + 1] + 26}`).join(' ')
+       + ` L2300,1400 L-700,1400 Z`, { fill: BANK_D }, { o: .55 });
+
+  let seed = 90210;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+
+  // stones along both waterlines, half sunk in the water
+  const stone = (x, y, r) => {
+    mk('ellipse', { cx: x, cy: y, rx: r, ry: r * .62, fill: '#b6ab95', stroke: '#9a8f79', 'stroke-width': 2 }, g);
+    mk('ellipse', { cx: x - r * .18, cy: y - r * .16, rx: r * .5, ry: r * .26, fill: '#cfc6b2' }, g).setAttribute('opacity', .7);
+  };
+  for (let i = 0; i < 9; i++) {
+    const x = -240 + i * 268 + rnd() * 90;
+    stone(x, yAt(x, slope, WATER_TOP) + 6 + rnd() * 10, 11 + rnd() * 12);
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = -120 + i * 330 + rnd() * 110;
+    stone(x, yAt(x, slope, WATER_TOP + DEPTH) - 2 + rnd() * 8, 13 + rnd() * 14);
+  }
+  // reeds at both edges: a few blades and a seed head on the near ones
+  if (reeds) {
+    const clump = (x, y, k, big) => {
+      for (let i = 0; i < k; i++) {
+        const lean = (rnd() - .5) * 46, hh = (big ? 92 : 58) + rnd() * 60, w = 3 + rnd() * 2.4;
+        path(g, `M${x + i * 7 - 8},${y} q${lean * .4},${-hh * .6} ${lean},${-hh}`,
+             { stroke: rnd() > .45 ? REED_C : REED_D, 'stroke-width': w }, { o: .85 });
+        if (big && rnd() > .55) mk('ellipse', { cx: x + i * 7 - 8 + lean, cy: y - hh, rx: 4.4, ry: 10, fill: '#a08a5c' }, g).setAttribute('opacity', .9);
+      }
+    };
+    for (let i = 0; i < 6; i++) {
+      const x = 40 + i * 300 + rnd() * 90;
+      clump(x, yAt(x, slope, WATER_TOP) - 4, 3 + Math.floor(rnd() * 3), false);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = -60 + i * 390 + rnd() * 120;
+      clump(x, yAt(x, slope, WATER_TOP + DEPTH) + 16, 3 + Math.floor(rnd() * 3), true);
+    }
+  }
+
+  // the streaks that run with the current, and the way the beat sets them moving
   const streaksG = G(g, {});
   const streaks = [];
-  for (let i = 0; i < 16; i++) {
-    const y = -hw + 14 + rnd() * (width - 28), len = 46 + rnd() * 120, x = -700 + rnd() * 3000;
-    const p = path(streaksG, `M0,0 L${len},0`, { stroke: WATER_L, 'stroke-width': 3 + rnd() * 3 }, { o: .35 + rnd() * .4 });
-    put(p, { x, y });
-    streaks.push({ p, y, x, len, k: .6 + rnd() * .8 });
+  for (let i = 0; i < 18; i++) {
+    const len = 44 + rnd() * 120, x0 = -700 + rnd() * 3000, u = .18 + rnd() * .64;
+    const p = path(streaksG, `M0,0 L${len},0`, { stroke: WATER_L, 'stroke-width': 2.5 + rnd() * 3 }, { o: .3 + rnd() * .4 });
+    streaks.push({ p, x0, u, k: .6 + rnd() * .8 });
   }
-  // the streaks run with the water: one pass, so a beat calls it once and the water is alive for that beat
-  function flow(t0, dur) {
+  function flow(t0, dur, speed = 1) {
     prog(q => {
       const tq = q * dur;
       for (const s of streaks) {
-        const span = 3000, u = ((s.x + 700 + tq * 150 * speed * s.k) % span);
-        put(s.p, { x: -700 + u, y: s.y, o: tq < t0 ? 0 : Math.min(1, (tq - t0) / .4) * (.35 + .3 * Math.abs(Math.sin(s.k * 3 + tq))) });
+        const x = -700 + ((s.x0 + 700 + tq * 150 * speed * s.k) % 3000);
+        put(s.p, { x, y: yAt(x, slope, WATER_TOP) + 22 + s.u * (DEPTH - 44), o: Math.min(1, Math.max(0, (tq - t0) / .4)) * (.3 + .32 * Math.abs(Math.sin(s.k * 3 + tq))) });
       }
     }, 0, dur, lin);
   }
-  return { g, flow, streaks: streaksG, hw };
-}
-function makeValley(parent) {
-  const g = G(parent, {});
-  rect(g, -700, -700, 3000, 1800, { fill: SKY_C });
-  path(g, `M-700,470 C-260,404 200,486 640,432 C1080,378 1500,470 2300,410 L2300,1000 L-700,1000 Z`, { fill: HAZE_C });
-  mk('circle', { cx: SUN[0], cy: SUN[1], r: 92, fill: '#f9f1da' }, g);
-  mk('circle', { cx: SUN[0], cy: SUN[1], r: 148, fill: '#f9f1da', opacity: .4 }, g);
-  rect(g, -700, GY + 96, 3000, 800, { fill: BANK_C });          // the near bank
-  rect(g, -700, GY + 250, 3000, 700, { fill: DEEP_C });
-  for (let i = 0; i < 26; i++) {
-    const x = -300 + i * 96 + (i % 3) * 22, hh = 18 + (i % 4) * 10;
-    path(g, `M${x},${GY + 100} q5,${-hh} 11,${-hh} q6,0 7,${hh}`, { stroke: '#c3b08c', 'stroke-width': 4 }, { o: .65 });
-  }
-  return g;
+  return { g, flow, streaks: streaksG };
 }
 // The sun's heat leaving the ground, as rings that rise and thin out.
 function riseRings(parent, x, y, t0, dur, { r0 = 18, r1 = 74, every = 1.5, n = 7, rise = 120 } = {}) {
@@ -104,14 +149,19 @@ function gusts(parent, y0, t0, dur, { n = 5, every = 1.2, w = 150, speed = 420 }
     });
   }, 0, dur, lin);
 }
+// A fish: a body that tapers to a wrist, a forked tail, a dorsal and a pectoral fin, a gill line and an eye.
 function makeFish(parent, { k = 1 } = {}) {
   const g = G(parent, { s: k });
-  path(g, `M-96,0 L-58,-24 L-64,0 L-58,24 Z`, { fill: '#d97f34', stroke: '#a85f22', 'stroke-width': 3 });
-  path(g, `M-58,0 C-40,-34 26,-34 52,-6 C58,-2 58,2 52,6 C26,34 -40,34 -58,0 Z`, { fill: '#e08a3c', stroke: '#a85f22', 'stroke-width': 3 });
-  path(g, `M-8,-18 C6,-34 22,-30 28,-18`, { stroke: '#a85f22', 'stroke-width': 3 }, { o: .8 });
-  path(g, `M-10,18 C4,30 18,26 24,16`, { stroke: '#a85f22', 'stroke-width': 3 }, { o: .6 });
-  mk('circle', { cx: 34, cy: -6, r: 5.5, fill: '#2a211a' }, g);
-  path(g, `M20,-26 C34,-30 44,-24 46,-14`, { stroke: '#f3c48d', 'stroke-width': 4 }, { o: .5 });
+  const body = 'M-62,0 C-58,-30 -18,-44 18,-30 C42,-21 54,-9 56,0 C54,9 42,21 18,30 C-18,44 -58,30 -62,0 Z';
+  // the forked tail, two lobes about a wrist
+  path(g, 'M-58,0 L-104,-34 C-92,-10 -92,-4 -92,0 C-92,4 -92,10 -104,34 Z', { fill: '#d97f34', stroke: '#a85f22', 'stroke-width': 3 });
+  path(g, body, { fill: '#e08a3c', stroke: '#a85f22', 'stroke-width': 3 });
+  path(g, 'M-4,-34 C10,-52 26,-48 30,-34', { fill: '#d97f34', stroke: '#a85f22', 'stroke-width': 3 });      // dorsal fin
+  path(g, 'M-2,26 C8,40 22,38 28,26', { fill: '#d97f34', stroke: '#a85f22', 'stroke-width': 3 });          // pectoral fin
+  path(g, 'M26,-26 C36,-16 36,16 26,26', { stroke: '#a85f22', 'stroke-width': 2.6 }, { o: .55 });          // gill
+  path(g, 'M6,-30 C26,-32 42,-22 48,-10', { stroke: '#f3c48d', 'stroke-width': 5 }, { o: .45 });           // lit back
+  mk('circle', { cx: 38, cy: -7, r: 6, fill: '#2a211a' }, g);
+  mk('circle', { cx: 40, cy: -9, r: 2, fill: '#f7f0df' }, g);
   return g;
 }
 // A ripple where something meets the water.
@@ -167,104 +217,114 @@ const BEATS = [
   // 1. Water moves and air moves, and neither of them is doing it on purpose.
   ['ask', 'The question', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { speed: 1.1 });
-    river.flow(0, D);
+    const world = G(s, {});
+    const sc = makeScene(world, {});
+    sc.flow(0, D, 1.1);
     tw(world, { x: -26, s: 1.03 }, 0, D, lin);
-    gusts(world, GY - 190, m('wind'), D, { n: 4, every: 1.6, speed: 380 });
+    gusts(world, WATER_TOP - 180, m('wind'), D, { n: 4, every: 1.6, speed: 380 });
     const row = makeRow(p);
     row.forEach((b, i) => tw(b.g, { o: .9, s: 1 }, m('ask') + i * .18, .4, out));
-    ripple(world, 380, GY - 20, m('river'), { r1: 150 });
-    ripple(world, 700, GY + 30, m('river') + .5, { r1: 180 });
+    ripple(world, 380, WATER_TOP - 4, m('river'), { r1: 150 });
+    ripple(world, 700, WATER_TOP + 26, m('river') + .5, { r1: 180 });
   }],
 
-  // 2. Water moves because the ground slopes: the river runs downhill, then the ground levels and the water lies still.
+  // 2. Water moves because the ground slopes: the banks fall away and the river runs, then the ground levels and it lies still.
   ['move', 'Pushed, not choosing', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { tilt: 4.2, speed: 1.6 });
-    river.flow(0, D);
+    const world = G(s, {});
+    const sloped = makeScene(world, { slope: 150 });
+    const level = makeScene(world, { slope: 0 });
+    put(level.g, { o: 0 });
+    sloped.flow(0, D, 1.7);
+    level.flow(m('pool'), D, .18);
     tw(world, { x: -20, s: 1.05 }, 0, D, lin);
     // a chalk arrow under the water, pointing the way the ground falls
-    const arrow = path(world, `M330,${GY + 168} C560,${GY + 150} 820,${GY + 168} 1040,${GY + 246}`, { stroke: '#8a7d68', 'stroke-width': 8 }, { d: 0 });
-    const head = path(world, `M1040,${GY + 246} l-34,-14 M1040,${GY + 246} l-6,34`, { stroke: '#8a7d68', 'stroke-width': 8 }, { d: 0 });
+    const arrow = path(world, `M330,${WATER_TOP + 210} C560,${WATER_TOP + 196} 820,${WATER_TOP + 218} 1040,${WATER_TOP + 300}`, { stroke: '#8a7d68', 'stroke-width': 8 }, { d: 0 });
+    const head = path(world, `M1040,${WATER_TOP + 300} l-34,-14 M1040,${WATER_TOP + 300} l-6,34`, { stroke: '#8a7d68', 'stroke-width': 8 }, { d: 0 });
     tw(arrow, { d: 1 }, m('slope'), 1.2, out);
     tw(head, { d: 1 }, m('slope') + 1.1, .4, out);
-    // the ground levels off: the river lays flat, its streaks fade, and two slow ripples are all the movement left
-    tw(river.g, { r: 0, y: GY + 6 }, m('pool') - .2, 1.6, io);
-    tw(river.streaks, { o: .18 }, m('pool') + .1, 1.4, lin);
+    // the ground levels off: the banks flatten, the current slows to nothing, two slow ripples are all that is left
+    tw(sloped.g, { o: 0 }, m('pool') - .3, 1.6, io);
+    tw(level.g, { o: 1 }, m('pool') - .3, 1.6, io);
     tw(arrow, { o: 0 }, m('pool') + .2, .6, lin);
     tw(head, { o: 0 }, m('pool') + .2, .6, lin);
-    ripple(world, 600, GY - 4, m('pool') + .5, { r1: 240, dur: 3.4 });
-    ripple(world, 920, GY + 10, m('pool') + 1.7, { r1: 280, dur: 3.4 });
+    ripple(world, 600, WATER_TOP + 40, m('pool') + .5, { r1: 240, dur: 3.4 });
+    ripple(world, 920, WATER_TOP + 70, m('pool') + 1.7, { r1: 280, dur: 3.4 });
   }],
 
   // 3. Air moves because the sun heats it: heat rises off the ground, cooler air slides in to take its place.
   ['air', 'Heated, not choosing', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { speed: .7 });
-    river.flow(0, D);
+    const world = G(s, {});
+    const sc = makeScene(world, {});
+    sc.flow(0, D, .7);
     tw(world, { x: 800 - SUN[0] * 1.12, y: 430 - SUN[1] * 1.12, s: 1.12 }, 0, 1.2, io);
     const sun = mk('circle', { cx: SUN[0], cy: SUN[1], r: 96, fill: '#fff3cf' }, world);
     put(sun, { o: 0 });
     tw(sun, { o: .8 }, m('sun'), .6, lin);
-    riseRings(world, SUN[0] - 40, GY + 60, m('sun'), D, { r0: 20, r1: 96, every: 1.5, n: 7, rise: 190 });
-    riseRings(world, SUN[0] + 120, GY + 40, m('sun') + .4, D, { r0: 16, r1: 78, every: 1.7, n: 6, rise: 210 });
-    gusts(world, GY - 150, m('blow'), D, { n: 5, every: 1.1, speed: 520 });
+    riseRings(world, SUN[0] - 40, HORIZON + 120, m('sun'), D, { r0: 20, r1: 96, every: 1.5, n: 7, rise: 190 });
+    riseRings(world, SUN[0] + 120, HORIZON + 100, m('sun') + .4, D, { r0: 16, r1: 78, every: 1.7, n: 6, rise: 210 });
+    gusts(world, WATER_TOP - 190, m('blow'), D, { n: 5, every: 1.1, speed: 520 });
   }],
 
   // 4. The three tests, on the water itself: it feeds nothing, grows to no plan, breathes nothing. All three cross.
   ['tests', 'The three tests on water', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { speed: 1.2 });
-    river.flow(0, D);
-    tw(world, { x: 800 - 800 * 1.24, y: 450 - GY * 1.24, s: 1.24 }, 0, 1.1, io);
-    const row = badgeRowAt(world, 800, GY - 215, 66);
+    const world = G(s, {});
+    const sc = makeScene(world, {});
+    sc.flow(0, D, 1.2);
+    tw(world, { x: 800 - 800 * 1.16, y: 450 - 620 * 1.16, s: 1.16 }, 0, 1.1, io);
+    const row = badgeRowAt(world, 800, 330, 66);
     const marks = ['t1', 't2', 't3'];
     // all three stand over the water first, so the child sees the three tests waiting, then each one crosses
     row.forEach((b, i) => showBadge(b, .35 + i * .22));
     row.forEach((b, i) => {
       crossBadge(b, m(marks[i]) + .1);
-      ripple(world, 800 + (i - 1) * 165, GY - 30, m(marks[i]) + .3, { r1: 70 });
+      ripple(world, 800 + (i - 1) * 165, WATER_TOP + 30, m(marks[i]) + .3, { r1: 70 });
     });
   }],
 
   // 5. One fish in that same water: the water keeps moving, and the fish is the one that is alive.
   ['fish', 'The fish in the same water', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { speed: 1 });
-    river.flow(0, D);
-    tw(world, { x: 800 - 800 * 1.16, y: 450 - GY * 1.16, s: 1.16 }, 0, 1.1, io);
-    // the fish swims in and holds in the middle of the moving water
+    const world = G(s, {});
+    const sc = makeScene(world, {});
+    sc.flow(0, D, 1);
+    tw(world, { x: 800 - 800 * 1.16, y: 450 - 620 * 1.16, s: 1.16 }, 0, 1.1, io);
+    // the fish swims in and holds in the middle of the moving water, with its shadow on the surface under it
+    const shadow = mk('ellipse', { rx: 92, ry: 16, fill: '#5b7f88' }, world);
+    put(shadow, { x: 250, y: WATER_TOP + 62, o: .3 });
     const fish = makeFish(world, { k: 1.15 });
-    put(fish, { x: 250, y: GY - 6 });
+    put(fish, { x: 250, y: WATER_TOP + 26 });
     tw(fish, { x: 800 }, .2, 2.4, out);
+    tw(shadow, { x: 800 }, .2, 2.4, out);
     prog(q => {
       const tq = q * D;
-      if (tq > 2.6) put(fish, { y: GY - 6 + Math.sin((tq - 2.6) * 2.2) * 7, r: Math.sin((tq - 2.6) * 1.1) * 2.4 });
+      if (tq > 2.6) {
+        const dy = Math.sin((tq - 2.6) * 2.2) * 7;
+        put(fish, { y: WATER_TOP + 26 + dy, r: Math.sin((tq - 2.6) * 1.1) * 2.4 });
+        put(shadow, { y: WATER_TOP + 62 + dy * .5 });
+      }
     }, 0, D, lin);
-    const above = badgeRowAt(world, 800, GY - 190, 54);
+    const above = badgeRowAt(world, 800, 330, 54);
     above.forEach((b, i) => tickBadge(b, m('fish') + i * .22));
-    const onWater = badgeRowAt(world, 800, GY + 150, 54);
+    const onWater = badgeRowAt(world, 800, WATER_TOP + 252, 54);
     onWater.forEach((b, i) => crossBadge(b, m('still') + i * .22));
-    label(world, 'the fish', 800, GY - 262, m('fish') + .9, { size: 34, fill: '#f7f0df', colour: GREEN_C });
-    label(world, 'the water', 800, GY + 226, m('still') + .9, { size: 34, fill: '#f7f0df', colour: '#6f695d' });
+    label(world, 'the fish', 800, 424, m('fish') + .9, { size: 34, fill: '#f7f0df', colour: GREEN_C });
+    label(world, 'the water', 800, WATER_TOP + 336, m('still') + .9, { size: 34, fill: '#f7f0df', colour: '#6f695d' });
   }],
 
   // 6. The three questions again, then the card that names the next film.
   ['end', 'The three tests', (m, D) => {
     const p = panel(0), s = shot(p, 0);
-    const world = makeValley(s);
-    const river = makeRiver(world, { speed: .9 });
-    river.flow(0, D);
+    const world = G(s, {});
+    const sc = makeScene(world, {});
+    sc.flow(0, D, .9);
     tw(world, { s: 1.02, x: -18 }, 0, D, lin);
     const fish = makeFish(world, { k: .8 });
-    put(fish, { x: 900, y: GY - 8 });
-    prog(q => { const tq = q * D; put(fish, { y: GY - 8 + Math.sin(tq * 2.4) * 6 }); }, 0, D, lin);
-    const row = badgeRowAt(world, 800, GY - 230, 50);
+    put(fish, { x: 900, y: WATER_TOP + 40 });
+    prog(q => { const tq = q * D; put(fish, { y: WATER_TOP + 40 + Math.sin(tq * 2.4) * 6 }); }, 0, D, lin);
+    const row = badgeRowAt(world, 800, 240, 50);
     row.forEach((b, i) => showBadge(b, m('end') + i * .25));
     const card = G(p, { o: 0 });
     rect(card, 0, 0, 1600, 900, { fill: '#1b1713' });
