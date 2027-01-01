@@ -287,10 +287,12 @@ function makeDisc(parent, kind, x, y, r = 64) {
   // the thing that takes it away: a cover for the drain, the leaf itself for the food, the roof for the shelter
   const cover = rect(g, -r, 2 * r, 2 * r, 2 * r, { fill: PAPER_L });
   cover.setAttribute('clip-path', `url(#${id})`);
+  // the symbol stays above the cover, so the pupil can still see which of the three things is gone
+  g.appendChild(sym);
   const bad = G(g, { o: 0 });
   mk('circle', { r: r + 7, fill: 'none', stroke: RED_C, 'stroke-width': 5 }, bad);
-  path(bad, `M${-r * .52},${-r * .34} l${r * .3},${r * .26} l${-r * .2},${r * .3}`, { stroke: RED_C, 'stroke-width': 3.6 }, { o: .85 });
-  path(bad, `M${r * .36},${-r * .46} l${-r * .24},${r * .34} l${r * .3},${r * .2}`, { stroke: RED_C, 'stroke-width': 3.6 }, { o: .85 });
+  path(bad, `M${-r * .46},${-r * .46} L${r * .46},${r * .46}`, { stroke: RED_C, 'stroke-width': 5, 'stroke-linecap': 'round' }, { o: .9 });
+  path(bad, `M${r * .46},${-r * .46} L${-r * .46},${r * .46}`, { stroke: RED_C, 'stroke-width': 5, 'stroke-linecap': 'round' }, { o: .9 });
   const ring = mk('circle', { r: r + 7, fill: 'none', stroke: GREEN_C, 'stroke-width': 4 }, g);
   put(ring, { o: 0 });
   return { g, sym, parts, cover, bad, ring, r, kind };
@@ -299,11 +301,11 @@ const lightDisc = (d, t) => { tw(d.ring, { o: .9 }, t, .3, out); tw(d.ring, { o:
 // the water dries out of its disc from the bottom up
 function dryDisc(d, t, dur = 1.5) {
   prog(q => put(d.cover, { y: 2 * d.r * (1 - q) }), t, dur, lin);
-  tw(d.sym, { o: .12 }, t + dur * .7, dur * .3, lin);
+  tw(d.sym, { o: .3 }, t + dur * .7, dur * .3, lin);
   tw(d.bad, { o: 1 }, t + dur * .5, .5, lin);
   tw(d.ring, { o: 0 }, t, .2, lin);
 }
-const emptyDisc = (d) => { put(d.cover, { y: 0 }); put(d.sym, { o: .12 }); put(d.bad, { o: 1 }); put(d.ring, { o: 0 }); };
+const emptyDisc = (d) => { put(d.cover, { y: 0 }); put(d.sym, { o: .3 }); put(d.bad, { o: 1 }); put(d.ring, { o: 0 }); };
 
 /* ---------- the beats ---------- */
 const DISC_Y = 116, DISC_X = [632, 800, 968], DISC_R = 58;
