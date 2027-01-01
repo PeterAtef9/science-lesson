@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade 4 Science · 3 · The sorting machine</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<!-- Episode 3 of the living-organism series: landscape 1600 x 900 for a classroom projector. A sorting machine drawn from
+     shapes: a hopper, a moving belt, the three test gates from episode 1, a hatch that sends a stone away, and bins that
+     hold a group. One bee card ends in two groups at once, so "one living thing can sit in more than one group" is the
+     picture and not only the words. No words are set in the picture: every group is marked with a drawn symbol. -->
+<script src="../lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="../img/art.js"></script>
+<script src="../lib/icons.js"></script>
+<script src="../lib/shorts.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 3, title: 'The sorting machine', minutes: 1, language: 'en', next: '../ch04/' };
+
+const vis = (e, on) => { e.style.display = on ? '' : 'none'; };
+const PAPER = '#f2e9d7', PAPER_L = '#fbf6ea', INK_C = '#221d18', STEEL_C = '#8a7d68', STEEL_D = '#6b6153',
+  BELT_C = '#cdb391', BELT_D = '#b39a76', BIN_C = '#efe6d0', BIN_D = '#bda87f', RIM_C = '#c3b596',
+  GREEN_C = '#3f7a4e', LEAF_C = '#4f9660', RED_C = '#c8281e', POND_C = '#a9c6cc', GOLD_C = '#d8a13a',
+  STONE_C = '#b6ab95', SAND_C = '#ddd0b4';
+const BELT_Y = 520, BELT_T = 26, CARD_W = 132, CARD_H = 170;
+let UIDC = 0;
+
+/* ---------- the things being sorted: drawn cards, no photographs ---------- */
+function drawLotus(g) {
+  mk('ellipse', { cx: 0, cy: 46, rx: 52, ry: 13, fill: POND_C }, g);
+  path(g, 'M-40,48 q40,11 80,0', { stroke: '#8fb6bd', 'stroke-width': 2.5 }, { o: .8 });
+  for (const a of [-38, -19, 0, 19, 38]) {
+    const p = G(g, { y: 26, r: a });
+    path(p, 'M0,0 C-24,-8 -17,-46 0,-58 C17,-46 24,-8 0,0 Z',
+         { fill: a === 0 ? '#f7dbe6' : '#eebdd1', stroke: '#c98aa4', 'stroke-width': 2.4 });
+  }
+  mk('circle', { cx: 0, cy: 16, r: 7, fill: GOLD_C }, g);
+}
+function drawPapyrus(g) {
+  mk('ellipse', { cx: 0, cy: 56, rx: 22, ry: 8, fill: '#c9b894' }, g);
+  path(g, 'M0,56 C-4,20 -2,-10 0,-34', { stroke: '#6f8f55', 'stroke-width': 5 });
+  path(g, 'M-3,56 C-30,26 -40,2 -36,-14', { stroke: '#8fae6f', 'stroke-width': 4 }, { o: .9 });
+  path(g, 'M3,56 C30,26 40,2 36,-14', { stroke: '#8fae6f', 'stroke-width': 4 }, { o: .9 });
+  for (const a of [-72, -54, -36, -18, 0, 18, 36, 54, 72]) {
+    const s = G(g, { x: 0, y: -34, r: a });
+    path(s, 'M0,0 L0,-28', { stroke: '#7d9c5e', 'stroke-width': 3 });
+    path(s, 'M0,-28 l-6,-10 M0,-28 l6,-10', { stroke: '#7d9c5e', 'stroke-width': 2.2 });
+  }
+}
+function drawBee(g) {
+  const id = 'bc' + (++UIDC);
+  const wing = (x, y, rx, ry, rot) => { const w = G(g, { x, y, r: rot }); mk('ellipse', { cx: 0, cy: 0, rx, ry, fill: '#e8f1f5', stroke: '#a9bcc6', 'stroke-width': 2 }, w); };
+  wing(-8, -30, 27, 12, -26); wing(12, -31, 24, 11, 8);
+  mk('ellipse', { cx: 0, cy: 0, rx: 34, ry: 23 }, mk('clipPath', { id }, mk('defs', {}, g)));
+  mk('ellipse', { cx: 0, cy: 0, rx: 34, ry: 23, fill: '#e8b53f', stroke: '#8a6a1e', 'stroke-width': 2.6 }, g);
+  for (const x of [-13, 1, 15]) mk('rect', { x: x - 5, y: -26, width: 10, height: 52, fill: '#3b2f1e' }, g).setAttribute('clip-path', `url(#${id})`);
+  path(g, 'M-34,0 l-11,-5 l0,10 Z', { fill: '#3b2f1e' });
+  mk('circle', { cx: 31, cy: -2, r: 13, fill: '#3b2f1e' }, g);
+  mk('circle', { cx: 35, cy: -6, r: 4, fill: '#f7f0df' }, g);
+  path(g, 'M34,-15 q7,-9 14,-11', { stroke: '#3b2f1e', 'stroke-width': 2.6 });
+  path(g, 'M27,-15 q3,-10 9,-14', { stroke: '#3b2f1e', 'stroke-width': 2.6 });
+  for (const x of [-16, -2, 12]) path(g, `M${x},20 q-3,10 -9,13`, { stroke: '#3b2f1e', 'stroke-width': 3 });
+}
+function drawFrog(g) {
+  path(g, 'M-36,30 q-15,9 -22,22', { stroke: '#547a37', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M36,30 q15,9 22,22', { stroke: '#547a37', 'stroke-width': 8, 'stroke-linecap': 'round' });
+  path(g, 'M-18,38 q-7,12 -4,20', { stroke: '#547a37', 'stroke-width': 7, 'stroke-linecap': 'round' });
+  path(g, 'M18,38 q7,12 4,20', { stroke: '#547a37', 'stroke-width': 7, 'stroke-linecap': 'round' });
+  mk('ellipse', { cx: 0, cy: 12, rx: 38, ry: 28, fill: '#7fae5a', stroke: '#547a37', 'stroke-width': 2.6 }, g);
+  for (const x of [-17, 17]) {
+    mk('circle', { cx: x, cy: -18, r: 13, fill: '#8fbe66', stroke: '#547a37', 'stroke-width': 2.6 }, g);
+    mk('circle', { cx: x, cy: -20, r: 5.5, fill: INK_C }, g);
+    mk('circle', { cx: x + 1.8, cy: -21.8, r: 1.8, fill: '#ffffff' }, g);
+  }
+  path(g, 'M-22,10 q22,16 44,0', { stroke: '#3f5c2b', 'stroke-width': 3 });
+  mk('circle', { cx: 0, cy: 22, r: 2.2, fill: '#547a37' }, g);
+  mk('circle', { cx: -7, cy: 24, r: 2.2, fill: '#547a37' }, g);
+}
+function drawStone(g) {
+  path(g, 'M-40,24 L-32,-16 L-4,-34 L26,-20 L40,8 L22,30 L-18,32 Z', { fill: STONE_C, stroke: '#8f8574', 'stroke-width': 2.6 });
+  path(g, 'M-32,-16 L-4,-34 L4,-4 L-16,12 Z', { fill: '#cfc6b2' });
+  path(g, 'M22,30 L26,-20 L40,8 Z', { fill: '#a49a86' });
+}
+const CARD_ART = { lotus: drawLotus, papyrus: drawPapyrus, bee: drawBee, frog: drawFrog, stone: drawStone };
+// one card on paper: the frame, a hairline inside it, and the drawing
+function paperCard(parent, kind, { x = 0, y = 0, k = 1, o = 1 } = {}) {
+  const g = G(parent, { x, y, s: k, o });
+  rect(g, -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, { fill: PAPER_L, stroke: RIM_C, 'stroke-width': 3, rx: 10 });
+  rect(g, -CARD_W / 2 + 9, -CARD_H / 2 + 9, CARD_W - 18, CARD_H - 18, { fill: 'none', stroke: '#e6dcc4', 'stroke-width': 2, rx: 5 });
+  CARD_ART[kind](G(g, {}));
+  return g;
+}
+
+/* ---------- the machine ---------- */
+function mkBelt(parent, x0, x1, y, speed = 200) {
+  const g = G(parent, {});
+  rect(g, x0, y, x1 - x0, BELT_T, { fill: BELT_C, stroke: BELT_D, 'stroke-width': 3, rx: 8 });
+  const slats = G(g, {});
+  for (let x = x0 + 4; x <= x1 + 46; x += 46) path(slats, `M${x},${y + 5} L${x},${y + BELT_T - 5}`, { stroke: BELT_D, 'stroke-width': 2.4 }, { o: .5 });
+  const rollers = [];
+  for (let x = x0 + 34; x < x1; x += 76) {
+    const r = G(g, { x, y: y + BELT_T + 11 });
+    mk('circle', { r: 11, fill: '#d3c2a0', stroke: BELT_D, 'stroke-width': 2.2 }, r);
+    path(r, 'M-6.6,0 L6.6,0', { stroke: BELT_D, 'stroke-width': 2 }, { o: .75 });
+    path(r, 'M0,-6.6 L0,6.6', { stroke: BELT_D, 'stroke-width': 2 }, { o: .75 });
+    rollers.push(r);
+  }
+  return { g, tick(t) { put(slats, { x: -46 * ((t * speed / 46) % 1) }); for (const r of rollers) put(r, { r: (t * speed / 11) % 360 }); } };
+}
+function mkHopper(parent) {
+  const g = G(parent, {});
+  path(g, 'M40,300 L250,300 L200,440 L100,440 Z', { fill: '#d8c9a9', stroke: STEEL_D, 'stroke-width': 3.5, 'stroke-linejoin': 'round' });
+  path(g, 'M100,440 L200,440 L186,512 L114,512 Z', { fill: '#c9b894', stroke: STEEL_D, 'stroke-width': 3.5, 'stroke-linejoin': 'round' });
+  rect(g, 26, 288, 238, 16, { fill: STEEL_C, rx: 6, stroke: STEEL_D, 'stroke-width': 2.4 });
+  for (const x of [56, 234]) mk('circle', { cx: x, cy: 296, r: 4, fill: STEEL_D }, g);
+  rect(g, 106, 500, 88, 10, { fill: STEEL_D, rx: 4 });
+  return g;
+}
+// the three test badges, drawn as in episodes 1 and 2
+function mkBadge(parent, x, y, glyph, { r = 62 } = {}) {
+  const g = G(parent, { x, y, o: 0, s: .8 });
+  mk('circle', { r, fill: '#fbf6ea', stroke: '#cdbf9f', 'stroke-width': 3 }, g);
+  const mark = G(g, {});
+  if (glyph === 'food') {
+    path(mark, `M0,${-r * .46} C${r * .32},${-r * .02} ${r * .28},${r * .32} 0,${r * .34} C${-r * .28},${r * .32} ${-r * .32},${-r * .02} 0,${-r * .46} Z`, { fill: '#2f6f73' });
+  } else if (glyph === 'grow') {
+    path(mark, `M0,${r * .4} L0,${-r * .26}`, { stroke: GREEN_C, 'stroke-width': 7 });
+    path(mark, `M0,${-r * .02} C${r * .28},${-r * .1} ${r * .32},${-r * .32} ${r * .34},${-r * .4} C${r * .1},${-r * .34} ${-r * .02},${-r * .16} 0,${-r * .02} Z`, { fill: LEAF_C });
+  } else {
+    for (let i = 0; i < 3; i++) path(mark, `M${-r * .32},${-r * .2 + i * r * .2} q${r * .32},${-r * .15} ${r * .64},0`, { stroke: '#8a7d68', 'stroke-width': 6 }, { o: .85 });
+  }
+  const ans = G(g, { o: 0 });
+  const tick = path(ans, `M${-r * .38},${r * .02} L${-r * .1},${r * .3} L${r * .42},${-r * .3}`, { stroke: '#2e7d43', 'stroke-width': 12 }, { d: 0 });
+  const cross1 = path(ans, `M${-r * .3},${-r * .3} L${r * .3},${r * .3}`, { stroke: RED_C, 'stroke-width': 12 }, { d: 0 });
+  const cross2 = path(ans, `M${r * .3},${-r * .3} L${-r * .3},${r * .3}`, { stroke: RED_C, 'stroke-width': 12 }, { d: 0 });
+  vis(cross1, false); vis(cross2, false);
+  return { g, mark, ans, tick, cross1, cross2, r };
+}
+function showBadge(b, t) { tw(b.g, { o: 1, s: 1 }, t, .28, out); }
+function tickBadge(b, t) {
+  showBadge(b, t); vis(b.tick, true); tw(b.ans, { o: 1 }, t, .1, lin); tw(b.tick, { d: 1 }, t + .05, .3, out); tw(b.mark, { o: .16 }, t, .2, lin);
+}
+function crossBadge(b, t) {
+  showBadge(b, t); vis(b.cross1, true); vis(b.cross2, true);
+  tw(b.ans, { o: 1 }, t, .1, lin); tw(b.cross1, { d: 1 }, t + .05, .22, out); tw(b.cross2, { d: 1 }, t + .2, .22, out); tw(b.mark, { o: .16 }, t, .2, lin);
+}
+function mkGate(parent, x, glyph) {
+  const g = G(parent, {});
+  rect(g, x - 74, 372, 13, 150, { fill: '#cbbda0', stroke: STEEL_D, 'stroke-width': 2.6, rx: 4 });
+  rect(g, x + 61, 372, 13, 150, { fill: '#cbbda0', stroke: STEEL_D, 'stroke-width': 2.6, rx: 4 });
+  rect(g, x - 82, 356, 164, 18, { fill: STEEL_C, stroke: STEEL_D, 'stroke-width': 2.6, rx: 6 });
+  const badge = mkBadge(g, x, 316, glyph, { r: 33 });
+  return { g, badge };
+}
+// a box that holds a group: a cavity the cards drop into, and a front face drawn over them, marked with the group
+function mkBin(parent, x, top, { w = 200, h = 170, sym = null, s = 1 } = {}) {
+  const g = G(parent, {});
+  const back = G(g, {});
+  rect(back, x - w / 2 + 10, top + 8, w - 20, h - 12, { fill: '#ded2b6' });
+  const front = G(g, {});
+  path(front, `M${x - w / 2},${top} L${x + w / 2},${top} L${x + w / 2 - 16},${top + h} L${x - w / 2 + 16},${top + h} Z`,
+       { fill: 'none', stroke: BIN_D, 'stroke-width': 3.5, 'stroke-linejoin': 'round' });
+  path(front, `M${x - w / 2},${top} L${x + w / 2},${top} L${x + w / 2},${top + 18} L${x - w / 2},${top + 18} Z`, { fill: '#e2d7bd' });
+  const sy = G(front, {});
+  if (sym) SYM[sym](sy, x, top + h - 44, 44 * s);
+  return { g, back, front, sym: sy, x, top, w, h };
+}
+// the symbols: what a group is, drawn rather than spelled
+const SYM = {
+  leaf(g, x, y, r = 52) {
+    const s = r / 52;
+    path(g, `M${x},${y - 30 * s} C${x + 30 * s},${y - 18 * s} ${x + 26 * s},${y + 16 * s} ${x},${y + 30 * s} C${x - 26 * s},${y + 16 * s} ${x - 30 * s},${y - 18 * s} ${x},${y - 30 * s} Z`,
+         { fill: LEAF_C, stroke: '#33653f', 'stroke-width': 2.6 });
+    path(g, `M${x},${y + 28 * s} L${x},${y - 26 * s}`, { stroke: '#2b5a36', 'stroke-width': 2.6 }, { o: .8 });
+    mk('circle', { cx: x + 26 * s, cy: y + 26 * s, r: 9 * s, fill: '#5f9b5f' }, g);
+  },
+  wings(g, x, y, r = 52) {
+    const s = r / 52;
+    path(g, `M${x - 4 * s},${y} C${x - 34 * s},${y - 34 * s} ${x - 40 * s},${y + 6 * s} ${x - 6 * s},${y + 12 * s} Z`, { fill: '#dfeaf0', stroke: '#8fa8b4', 'stroke-width': 2.6 });
+    path(g, `M${x + 4 * s},${y} C${x + 34 * s},${y - 34 * s} ${x + 40 * s},${y + 6 * s} ${x + 6 * s},${y + 12 * s} Z`, { fill: '#dfeaf0', stroke: '#8fa8b4', 'stroke-width': 2.6 });
+    mk('ellipse', { cx: x, cy: y + 2 * s, rx: 7 * s, ry: 20 * s, fill: '#8a6a1e' }, g);
+  },
+  nowings(g, x, y, r = 52) {
+    SYM.wings(g, x, y, r);
+    path(g, `M${x - 34 * s0(r)},${y - 30 * s0(r)} L${x + 34 * s0(r)},${y + 30 * s0(r)}`, { stroke: RED_C, 'stroke-width': 7, 'stroke-linecap': 'round' });
+  },
+  six(g, x, y, r = 52) {
+    const s = r / 52;
+    for (let i = 0; i < 6; i++) mk('circle', { cx: x + (i % 3 - 1) * 26 * s, cy: y + (Math.floor(i / 3) - .5) * 30 * s, r: 11 * s, fill: '#3b2f1e' }, g);
+  },
+  four(g, x, y, r = 52) {
+    const s = r / 52;
+    for (let i = 0; i < 4; i++) mk('circle', { cx: x + (i % 2 - .5) * 34 * s, cy: y + (Math.floor(i / 2) - .5) * 34 * s, r: 12 * s, fill: '#3b2f1e' }, g);
+  },
+  cross(g, x, y, r = 52) {
+    const s = r / 52;
+    path(g, `M${x - 26 * s},${y - 26 * s} L${x + 26 * s},${y + 26 * s}`, { stroke: RED_C, 'stroke-width': 10, 'stroke-linecap': 'round' });
+    path(g, `M${x + 26 * s},${y - 26 * s} L${x - 26 * s},${y + 26 * s}`, { stroke: RED_C, 'stroke-width': 10, 'stroke-linecap': 'round' });
+  },
+};
+const s0 = r => r / 52;
+// the question a row of the machine asks, drawn on a disc at its near end
+function mkBadgePlate(parent, x, y, kind) {
+  const g = G(parent, { x, y, o: 0, s: .8 });
+  mk('circle', { r: 62, fill: '#fbf6ea', stroke: '#cdbf9f', 'stroke-width': 3.5 }, g);
+  SYM[kind](g, 0, 0, 46);
+  tw(g, { o: 1, s: 1 }, .3, .4, back);
+  return g;
+}
+// a lens on an arm: the machine looking at one thing
+function mkLens(parent, x, y, r = 80) {
+  const g = G(parent, { x, y, o: 0, s: .7 });
+  mk('circle', { r, fill: 'rgba(169,198,204,.16)', stroke: STEEL_D, 'stroke-width': 7 }, g);
+  mk('circle', { r: r - 13, fill: 'none', stroke: '#b9d2d6', 'stroke-width': 3 }, g);
+  path(g, `M${r * .6},${r * .6} L${r * 1.3},${r * 1.3}`, { stroke: STEEL_D, 'stroke-width': 13, 'stroke-linecap': 'round' });
+  path(g, `M${-r * .4},${-r * .2} L${r * .1},${-r * .5}`, { stroke: '#ffffff', 'stroke-width': 6, 'stroke-linecap': 'round' }, { o: .55 });
+  return g;
+}
+// a dashed blueprint of the machine, for the shot that sets it up
+function blueprint(parent) {
+  const g = G(parent, { o: 0 });
+  const dash = { stroke: '#b0a184', 'stroke-width': 4, 'stroke-dasharray': '14 12', fill: 'none', 'stroke-linejoin': 'round' };
+  const parts = [
+    path(g, 'M40,300 L250,300 L200,440 L100,440 Z', dash, { d: 0 }),
+    path(g, 'M100,440 L114,512 M200,440 L186,512', dash, { d: 0 }),
+    path(g, 'M60,533 L930,533', dash, { d: 0 }),
+    path(g, 'M1000,640 L990,790 L1190,790 L1180,640 Z', dash, { d: 0 }),
+    path(g, 'M1210,640 L1200,790 L1400,790 L1390,640 Z', dash, { d: 0 }),
+  ];
+  return { g, parts };
+}
+
+/* ---------- the beats ---------- */
+const BEATS = [
+  // 1. Three things that look nothing alike, and can still be sorted.
+  ['ask', 'Nothing alike', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const bp = blueprint(s);
+    // the shelf they stand on
+    rect(s, 40, 646, 1520, 9, { fill: SAND_C, rx: 4 });
+    rect(s, 40, 655, 1520, 5, { fill: '#e6dac0', rx: 3 });
+    const FOOT = 561;   // the shelf's top: a card of k 1.5 stands with its centre 127 above it
+    const c = {};
+    const arrive = (kind, x, t) => {
+      const e = paperCard(s, kind, { x, y: FOOT - 190, o: 0, k: 1.5 });
+      tw(e, { y: FOOT, o: 1 }, t, .5, back);
+      c[kind] = e; return e;
+    };
+    arrive('lotus', 400, .12); arrive('bee', 800, 1.3); arrive('frog', 1200, 2.25);
+    // "One grows in the water": the lotus lifts, rings spread on the pad
+    tw(c.lotus, { y: FOOT - 16 }, m('lotus'), .45, out);
+    for (let i = 0; i < 2; i++) {
+      const ring = mk('ellipse', { rx: 26, ry: 7, fill: 'none', stroke: POND_C, 'stroke-width': 4 }, s);
+      put(ring, { x: 400, y: FOOT + 62, o: 0 });
+      prog(q => put(ring, { c_rx: 26 + 62 * q, c_ry: 7 + 17 * q, o: (1 - q) * .8 }), m('lotus') + i * .5, 1.5, lin);
+    }
+    // "One flies": two arcs leave the bee
+    const arcs = [0, 1].map(i => path(s, `M${700},${FOOT - 60 + i * 34} q-60,${-16 + i * 10} -110,6`, { stroke: '#a8bcc6', 'stroke-width': 3.5 }, { d: 0 }));
+    tw(arcs[0], { d: 1 }, m('bee'), .7, out); tw(arcs[1], { d: 1 }, m('bee') + .2, .7, out);
+    tw(c.bee, { y: FOOT - 14, r: -3 }, m('bee'), .4, out);
+    // "One swims": the frog hops once
+    prog(q => put(c.frog, { y: FOOT - 46 * Math.sin(Math.PI * Math.min(1, q * 1.2)), r: -6 * Math.sin(Math.PI * q) }), m('frog'), .9, lin);
+    // "and still we can sort them": they line up, the machine is drawn behind them in outline
+    const line = [500, 800, 1100];
+    tw(c.lotus, { x: line[0], r: -4, y: FOOT - 10 }, 7.4, .7, io);
+    tw(c.bee, { x: line[1], r: 0, y: FOOT - 10 }, 7.55, .7, io);
+    tw(c.frog, { x: line[2], r: 4, y: FOOT - 10 }, 7.7, .7, io);
+    tw(bp.g, { o: .85 }, 8.7, .6, lin);
+    bp.parts.forEach((pp, i) => tw(pp, { d: 1 }, 8.8 + i * .22, .9, out));
+    // and they rise toward the hopper as the beat ends
+    const rise = D - 1.0;
+    for (const k of ['lotus', 'bee', 'frog']) {
+      const e = c[k];
+      tw(e, { y: FOOT - 190, s: .74, o: .0 }, rise, .9, io);
+    }
+  }],
+
+  // 2. The machine does one thing at a time.
+  ['machine', 'One at a time', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const hop = mkHopper(s); put(hop, { o: 0, y: -18 }); tw(hop, { o: 1, y: 0 }, .1, .5, out);
+    const belt = mkBelt(s, 60, 930, BELT_Y, 210); put(belt.g, { o: 0 }); tw(belt.g, { o: 1 }, .35, .45, lin);
+    const chute = path(s, 'M926,536 C968,540 1000,578 1032,626', { stroke: STEEL_C, 'stroke-width': 9, 'stroke-linecap': 'round' }, { d: 0 });
+    tw(chute, { d: 1 }, .8, .6, out);
+    const b1 = mkBin(s, 1100, 640, { w: 210, h: 150, sym: 'leaf' }); put(b1.g, { o: 0, y: 20 }); tw(b1.g, { o: 1, y: 0 }, .7, .5, out);
+    const b2 = mkBin(s, 1330, 640, { w: 210, h: 150, sym: 'wings' }); put(b2.g, { o: 0, y: 20 }); tw(b2.g, { o: 1, y: 0 }, .95, .5, out);
+    put(b1.sym, { o: .18 }); put(b2.sym, { o: .18 });
+    prog(q => belt.tick(q * D), 0, D, lin);
+    // the cards waiting in the hopper, one behind the other
+    const q1 = paperCard(s, 'frog', { x: 118, y: 352, k: .62, o: 0 }); put(q1, { r: -8 });
+    const q2 = paperCard(s, 'lotus', { x: 178, y: 362, k: .62, o: 0 }); put(q2, { r: 7 });
+    tw(q1, { o: 1 }, 6.6, .4, lin); tw(q2, { o: 1 }, 6.8, .4, lin);
+    prog(q => { const t = q * D; if (t > 7) { put(q1, { y: 352 + Math.sin(t * 3) * 4 }); put(q2, { y: 362 + Math.sin(t * 3 + 1) * 4 }); } }, 0, D, lin);
+    // one card at a time: the bee drops onto the belt, is looked at, and is sent to a group
+    const bee = paperCard(s, 'bee', { x: 150, y: 470, k: .9, o: 0 });
+    tw(bee, { o: 1, y: 432, s: 1 }, m('card'), .4, out);
+    const T0 = m('card') + .45;
+    tw(bee, { x: 880 }, T0, 3.6, lin);
+    // the lens comes down over it, holds while it is looked at, then lifts away
+    const lens = mkLens(s, 560, 400, 84);
+    tw(lens, { o: 1, s: 1 }, T0 + 1.2, .35, back);
+    tw(lens, { x: 700 }, T0 + 1.5, 1.6, io);
+    tw(lens, { o: 0, y: 330 }, T0 + 3.2, .5, lin);
+    for (let i = 0; i < 2; i++) {
+      const ring = mk('circle', { r: 60, fill: 'none', stroke: '#9fc4cb', 'stroke-width': 3 }, s);
+      put(ring, { x: 560, y: 432, o: 0 });
+      prog(q => put(ring, { c_r: 60 + 60 * q, o: (1 - q) * .7 }), T0 + 1.3 + i * .55, 1.1, lin);
+    }
+    // off the end of the belt, down the chute, into the first group
+    tw(bee, { x: 1032, y: 604 }, T0 + 3.6, .75, io);
+    b1.back.appendChild(bee);
+    tw(bee, { x: 1100, y: 690 }, T0 + 4.35, .5, io);
+    tw(bee, { r: -4 }, T0 + 4.8, .2, out);
+    tw(b1.sym, { o: 1 }, T0 + 5.2, .5, lin);
+    const glow = rect(s, 1100 - 105, 640, 210, 150, { fill: 'none', stroke: LEAF_C, 'stroke-width': 4, rx: 8 });
+    put(glow, { o: 0 }); tw(glow, { o: .8 }, T0 + 5.3, .3, lin); tw(glow, { o: .25 }, T0 + 5.6, .8, lin);
+  }],
+
+  // 3. The first gate is the three tests, and a stone does not get through.
+  ['gate', 'The three tests at the gate', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const hop = mkHopper(s); put(hop, { o: 0 }); tw(hop, { o: 1 }, .05, .4, lin);
+    const belt = mkBelt(s, 60, 930, BELT_Y, 240); put(belt.g, { o: 0 }); tw(belt.g, { o: 1 }, .2, .4, lin);
+    prog(q => belt.tick(q * D), 0, D, lin);
+    const gates = [330, 520, 710].map((x, i) => {
+      const g = mkGate(s, x, ['food', 'grow', 'air'][i]);
+      put(g.g, { o: 0, y: -24 }); tw(g.g, { o: 1, y: 0 }, .3 + i * .18, .45, out);
+      showBadge(g.badge, .55 + i * .18);
+      return g;
+    });
+    // the hatch in the belt, and the bin it empties into
+    const hatch = rect(s, 760, BELT_Y + 2, 84, BELT_T - 4, { fill: '#e2d7bd', stroke: BELT_D, 'stroke-width': 2.4, rx: 3 });
+    const reject = mkBin(s, 802, 636, { w: 190, h: 150, sym: 'cross' });
+    put(reject.g, { o: 0, y: 18 }); tw(reject.g, { o: 1, y: 0 }, .6, .5, out);
+    put(reject.sym, { o: .2 });
+    const chute = path(s, 'M926,536 C1000,542 1050,584 1090,630', { stroke: STEEL_C, 'stroke-width': 9, 'stroke-linecap': 'round' }, { d: 0 });
+    tw(chute, { d: 1 }, .9, .6, out);
+    const good = mkBin(s, 1140, 640, { w: 210, h: 150, sym: 'leaf' });
+    put(good.g, { o: 0, y: 18 }); tw(good.g, { o: 1, y: 0 }, .8, .5, out);
+    put(good.sym, { o: .18 });
+    // the stone rides in under the three questions
+    const stone = paperCard(s, 'stone', { x: 150, y: 470, k: .9, o: 0 });
+    tw(stone, { o: 1, y: 432, s: 1 }, 2.2, .4, out);
+    tw(stone, { s: .8 }, 6.9, .3, lin);
+    tw(stone, { x: 706 }, 2.55, 3.15, lin);
+    // each gate asks its question as the card comes under it
+    gates.forEach((g, i) => {
+      const t = [m('gate'), 3.34, 4.32][i];
+      prog(q => put(g.badge.g, { s: 1 + .12 * Math.sin(q * Math.PI) }), t, .5, lin);
+      const ring = mk('circle', { r: 40, fill: 'none', stroke: '#b9a87f', 'stroke-width': 3 }, s);
+      put(ring, { x: [330, 520, 710][i], y: 316, o: 0 });
+      prog(q => put(ring, { c_r: 40 + 34 * q, o: (1 - q) * .75 }), t, .9, lin);
+    });
+    // "A stone fails all three": three crosses, one after the other
+    gates.forEach((g, i) => crossBadge(g.badge, m('stone') + i * .22));
+    // "and the gate sends it away": the hatch opens and the card drops through
+    prog(q => put(hatch, { r: -74 * q, y: BELT_Y + 2 + 6 * q }), 6.85, .45, out);
+    reject.back.appendChild(stone);
+    tw(stone, { x: 802, y: 700 }, 7.15, .5, io);
+    tw(stone, { y: 700, r: 6 }, 7.65, .3, out);
+    tw(reject.sym, { o: 1 }, 8.0, .35, back);
+    prog(q => put(hatch, { r: 0, y: BELT_Y + 2 }), 8.35, .4, io);
+    // "Only living things go through": a lotus follows and collects three ticks
+    const lotus = paperCard(s, 'lotus', { x: 150, y: 470, k: .9, o: 0 });
+    tw(lotus, { o: 1, y: 432, s: 1 }, 8.3, .4, out);
+    tw(lotus, { x: 940 }, 8.6, 3.2, lin);
+    gates.forEach((g, i) => tickBadge(g.badge, 8.95 + i * .79));
+    tw(good.sym, { o: .85 }, 10.9, .4, lin);
+  }],
+
+  // 4. A characteristic: what two living things have in common, so they go in one group.
+  ['groups', 'What they have in common', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    rect(s, 40, 646, 1520, 9, { fill: SAND_C, rx: 4 });
+    rect(s, 40, 655, 1520, 5, { fill: '#e6dac0', rx: 3 });
+    const FOOT = 561;
+    const lotus = paperCard(s, 'lotus', { x: 520, y: FOOT, o: 0 });
+    const papy = paperCard(s, 'papyrus', { x: 880, y: FOOT, o: 0 });
+    tw(lotus, { o: 1, y: FOOT }, .15, .45, out);
+    tw(papy, { o: 1, y: FOOT }, .5, .45, out);
+    // the lens looks at one, then at the other: this is the machine asking what it can see
+    const lens = mkLens(s, 520, 500, 118);
+    tw(lens, { o: 1, s: 1 }, m('q'), .4, back);
+    tw(lens, { x: 880 }, 2.7, 1.3, io);
+    tw(lens, { o: 0, s: .8 }, 5.9, .5, lin);
+    // what it can see: the same two chips over each card
+    const chips = (x, t) => {
+      const g = G(s, { x, y: 322, o: 0 });
+      mk('circle', { cx: -62, cy: 0, r: 26, fill: '#5f9b5f', stroke: '#33653f', 'stroke-width': 2.6 }, g);
+      path(g, 'M0,-30 C24,-18 21,12 0,26 C-21,12 -24,-18 0,-30 Z', { fill: LEAF_C, stroke: '#33653f', 'stroke-width': 2.6 });
+      path(g, 'M0,24 L0,-26', { stroke: '#2b5a36', 'stroke-width': 2.4 }, { o: .8 });
+      rect(g, 42, -14, 12, 40, { fill: '#bda87f', rx: 3 });
+      rect(g, 60, -30, 12, 56, { fill: '#bda87f', rx: 3 });
+      tw(g, { o: 1, y: 330 }, t, .4, out);
+      return g;
+    };
+    const chL = chips(520, 3.3), chP = chips(880, 4.5);
+    // the two matching chips are joined: same colour, same leaf
+    const j1 = path(s, 'M458,330 C620,240 780,240 942,330', { stroke: GREEN_C, 'stroke-width': 4, 'stroke-dasharray': '10 9' }, { d: 0 });
+    const j2 = path(s, 'M520,352 C640,286 760,286 880,352', { stroke: GREEN_C, 'stroke-width': 4, 'stroke-dasharray': '10 9' }, { d: 0 });
+    tw(j1, { d: 1 }, 5.5, .8, out); tw(j2, { d: 1 }, 5.7, .8, out);
+    // "same characteristic, same group": both lift and settle into one bin
+    const bin = mkBin(s, 1210, 430, { w: 380, h: 290, sym: 'leaf', s: 1.15 });
+    put(bin.g, { o: 0, y: 20 }); tw(bin.g, { o: 1, y: 0 }, 6.1, .5, out);
+    put(bin.sym, { o: .2 });
+    bin.back.appendChild(lotus); bin.back.appendChild(papy);
+    tw(lotus, { x: 1130, y: 600, r: -3, s: .92 }, m('pair'), .85, io);
+    tw(papy, { x: 1290, y: 600, r: 3, s: .92 }, m('pair') + .12, .85, io);
+    tw(bin.sym, { o: 1 }, 7.4, .5, back);
+    const glow = rect(s, 1210 - 190, 430, 380, 290, { fill: 'none', stroke: LEAF_C, 'stroke-width': 4, rx: 10 });
+    put(glow, { o: 0 }); tw(glow, { o: .8 }, 9.3, .35, lin); tw(glow, { o: .2 }, 9.7, .9, lin);
+    prog(q => put(lotus, { s: .92 + .05 * Math.sin(q * Math.PI) }), 9.3, .5, lin);
+    prog(q => put(papy, { s: .92 + .05 * Math.sin(q * Math.PI) }), 9.4, .5, lin);
+  }],
+
+  // 5. Ask a different question and the groups change: the same bee sits in two groups at once.
+  ['more', 'One thing, two groups', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const rows = [{ y: 270, q: 'wings', bins: ['wings', 'nowings'] }, { y: 580, q: 'six', bins: ['six', 'four'] }];
+    const rowGs = rows.map((r, i) => {
+      const g = G(s, {});
+      path(g, `M250,${r.y} L1440,${r.y}`, { stroke: '#c9b894', 'stroke-width': 8, 'stroke-linecap': 'round' });
+      const plate = mkBadgePlate(g, 168, r.y, r.q);
+      const bA = mkBin(g, 1000, r.y + 34, { w: 220, h: 200, sym: r.bins[0] });
+      const bB = mkBin(g, 1330, r.y + 34, { w: 220, h: 200, sym: r.bins[1] });
+      for (const b of [bA, bB]) { put(b.g, { o: 0, y: -16 }); tw(b.g, { o: 1, y: 0 }, .2 + i * .3, .45, out); put(b.sym, { o: .2 }); }
+      for (const x of [1000, 1330]) {
+        path(g, `M${x - 30},${r.y + 5} L${x - 40},${r.y + 34}`, { stroke: BIN_D, 'stroke-width': 3.5 }, { o: .65 });
+        path(g, `M${x + 30},${r.y + 5} L${x + 40},${r.y + 34}`, { stroke: BIN_D, 'stroke-width': 3.5 }, { o: .65 });
+      }
+      return { g, plate, bA, bB };
+    });
+    put(rowGs[1].g, { o: 0 }); tw(rowGs[1].g, { o: 1 }, m('legs') - .4, .5, lin);
+    const ride = (card, bin, x, tArrive, tDrop) => {
+      tw(card, { x }, tArrive, 1.15, io);
+      bin.back.appendChild(card);
+      tw(card, { y: bin.top + 58 }, tDrop, .42, io);
+    };
+    // row one: does it have wings? the bee does, the frog does not
+    const bee1 = paperCard(s, 'bee', { x: 250, y: 186, o: 0, k: .86 });
+    tw(bee1, { o: 1 }, m('wings'), .3, out);
+    ride(bee1, rowGs[0].bA, 1000, m('wings') + .25, m('wings') + 1.42);
+    tw(rowGs[0].bA.sym, { o: 1 }, m('wings') + 1.85, .45, back);
+    const frog1 = paperCard(s, 'frog', { x: 250, y: 186, o: 0, k: .86 });
+    tw(frog1, { o: 1 }, 4.2, .3, out);
+    ride(frog1, rowGs[0].bB, 1330, 4.5, 5.66);
+    tw(rowGs[0].bB.sym, { o: 1 }, 6.05, .45, back);
+    // row two: how many legs? six, or four
+    const bee2 = paperCard(s, 'bee', { x: 250, y: 496, o: 0, k: .86 });
+    tw(bee2, { o: 1 }, m('legs') - .1, .35, back);
+    ride(bee2, rowGs[1].bA, 1000, m('legs') + .35, m('legs') + 1.48);
+    tw(rowGs[1].bA.sym, { o: 1 }, m('legs') + 1.9, .45, back);
+    const frog2 = paperCard(s, 'frog', { x: 250, y: 496, o: 0, k: .86 });
+    tw(frog2, { o: 1 }, m('legs') + .5, .35, back);
+    ride(frog2, rowGs[1].bB, 1330, m('legs') + .9, m('legs') + 2.05);
+    tw(rowGs[1].bB.sym, { o: 1 }, m('legs') + 2.45, .45, back);
+    // the same living thing in two groups: a line joins the two bees, and both are ringed
+    const link = path(s, 'M1000,500 L1000,608', { stroke: GREEN_C, 'stroke-width': 5, 'stroke-dasharray': '12 10' }, { d: 0 });
+    tw(link, { d: 1 }, 9.5, .8, out);
+    [[rowGs[0].bA, 9.7], [rowGs[1].bA, 9.85]].forEach(([b, t]) => {
+      const r = rect(s, b.x - 66, b.top + 22, 132, 176, { fill: 'none', stroke: GREEN_C, 'stroke-width': 5, rx: 12 });
+      put(r, { o: 0 });
+      tw(r, { o: 1 }, t, .3, back);
+      prog(q => put(r, { o: .4 + .55 * Math.abs(Math.sin(q * Math.PI * 2)) }), t + .4, 2.2, lin);
+    });
+  }],
+
+  // 6. Four groups, and one living thing in two of them: the group comes from the question.
+  ['end', 'The groups', (m, D) => {
+    const p = panel(0), s = shot(p, 0);
+    rect(s, -700, -700, 3000, 1900, { fill: PAPER });
+    const world = G(s, {});
+    tw(world, { s: 1.04, x: -24 }, 0, D, lin);
+    const bins = [
+      mkBin(world, 250, 490, { w: 300, h: 240, sym: 'leaf', s: 1.1 }),
+      mkBin(world, 620, 490, { w: 300, h: 240, sym: 'wings', s: 1.1 }),
+      mkBin(world, 990, 490, { w: 300, h: 240, sym: 'six', s: 1.1 }),
+      mkBin(world, 1360, 490, { w: 300, h: 240, sym: 'four', s: 1.1 }),
+    ];
+    bins.forEach((b, i) => { put(b.g, { o: 0, y: 16 }); tw(b.g, { o: 1, y: 0 }, .15 + i * .16, .5, out); tw(b.sym, { o: 1 }, .5 + i * .18, .5, lin); });
+    const into = (b, kind, x, t, k = .8) => { const e = paperCard(b.back, kind, { x, y: b.top - 40, o: 0, k }); tw(e, { o: 1, y: b.top + 66 }, t, .45, out); return e; };
+    into(bins[0], 'lotus', 178, .7); into(bins[0], 'papyrus', 322, .86);
+    into(bins[1], 'bee', 620, 1.1);
+    const bee2 = into(bins[2], 'bee', 990, 1.34);
+    into(bins[3], 'frog', 1360, 1.58);
+    // the same bee, two groups: a line over the two bins that hold it
+    const link = path(world, 'M620,500 C740,420 870,420 990,500', { stroke: GREEN_C, 'stroke-width': 5, 'stroke-dasharray': '12 10' }, { d: 0 });
+    tw(link, { d: 1 }, 2.4, .8, out);
+    [bins[1], bins[2]].forEach((b, i) => {
+      const r = rect(world, b.x - 62, b.top + 24, 124, 164, { fill: 'none', stroke: GREEN_C, 'stroke-width': 5, rx: 12 });
+      put(r, { o: 0 }); tw(r, { o: .85 }, 2.9 + i * .1, .35, back);
+    });
+    const card = G(p, { o: 0 });
+    rect(card, 0, 0, 1600, 900, { fill: '#1b1713' });
+    T(card, 'GRADE 4 SCIENCE · LIVING ORGANISMS', { x: 120, y: 330, size: 34, fill: '#c8281e', font: SANS, weight: 600 });
+    T(card, '3 · The sorting machine', { x: 120, y: 430, size: 92, fill: '#f4ecd9', font: SANS, weight: 600 });
+    T(card, 'Next: The home that gives three things', { x: 120, y: 560, size: 40, fill: '#c9bfa6', font: SANS, weight: 500 });
+    tw(card, { o: 1 }, D - 3.0, .45, lin);
+  }],
+].map(shortsBeat);
+
+startShorts();
+</script>
+</body>
+</html>
